@@ -3,8 +3,8 @@
     RETELL_API_KEY=... python demo/create_retell_agents.py --create
     RETELL_API_KEY=... python demo/create_retell_agents.py --update
 
---update makes a new version of each agent with the settings in agents/, so that earlier
-calls stay tied to the version they used. It does not change the prompt.
+--update makes a new version of each agent with the prompt and settings in agents/, so that
+earlier calls stay tied to the version they used.
 
 Agents that already exist by name are left alone. Creating an agent makes no phone calls.
 """
@@ -46,14 +46,16 @@ def list_agents(key: str) -> list[dict]:
         query = f"?limit=1000&pagination_key={page['pagination_key']}"
 
 
-def update(agent_id: str, settings: dict, key: str) -> int:
+def update(agent_id: str, config: dict, key: str) -> int:
     request = urllib.request.Request(
         f"{API}/get-agent/{agent_id}", headers={"Authorization": f"Bearer {key}"}
     )
     with urllib.request.urlopen(request, timeout=30) as response:
-        latest = json.load(response)["version"]
+        agent = json.load(response)
+    latest, llm = agent["version"], agent["response_engine"]["llm_id"]
     version = post(f"/create-agent-version/{agent_id}", {"base_version": latest}, key)["version"]
-    post(f"/update-agent/{agent_id}?version={version}", settings, key, "PATCH")
+    post(f"/update-agent/{agent_id}?version={version}", config["agent"], key, "PATCH")
+    post(f"/update-retell-llm/{llm}?version={version}", config["llm"], key, "PATCH")
     return version
 
 
@@ -73,7 +75,7 @@ def main() -> None:
     for name, config in load_agents().items():
         if found := existing.get(config["agent"]["agent_name"]):
             if args.update:
-                print(name, found, "version", update(found, config["agent"], key))
+                print(name, found, "version", update(found, config, key))
             else:
                 print(name, found, "already exists")
             continue

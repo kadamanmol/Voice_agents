@@ -1,5 +1,26 @@
 # Live test results
 
+"Before" agents are slow on purpose: we set them up to behave like a poor agent. The gap shows what the settings can change, not how much a real customer's agent would improve.
+
+## Round 2, 1 January 2027
+
+The same person tested version 1. All calls lasted over a minute.
+
+| | English before | English after | Hinglish before (two calls) | Hinglish after |
+| --- | --- | --- | --- | --- |
+| Middle reply delay | 5.0 s | 2.8 s | 4.8 s and 4.7 s | 1.2 s |
+| Slowest reply | 5.3 s | 2.9 s | 4.9 s | 1.9 s |
+| Stock phrases | 1 | 0 | 6 and 3 | 0 |
+| Dates spoken as digits | 2 turns | None | None | None |
+| Booking confirmed by the agent | No | No | No | Yes |
+| Understood "are you a robot?" | No | Yes | Not reached | Yes |
+
+- **Hinglish is the clearest result.** The improved agent nearly met the 1.2 second target and completed the booking.
+- **English is not a clean test.** Other people talking in the room were heard as the caller, which delayed and interrupted both agents.
+- **Our mistake:** the improved agents never asked for the caller's name. The English one also still offered three times.
+
+**Changed for version 2, improved agents only:** they must get the service, day, time and name before booking, and offer exactly two times. Not yet tested in a call.
+
 ## Round 1, 1 January 2027
 
 One person tested version 0 of each agent in the browser. Three calls were long enough to score. This is a first look, not proof.
