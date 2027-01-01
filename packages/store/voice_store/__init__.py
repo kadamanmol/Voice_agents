@@ -8,7 +8,7 @@ import psycopg
 from psycopg.rows import dict_row
 from psycopg.types.json import Jsonb
 
-PUBLIC = "id, name, language, status, problem, created_at, delete_after"
+PUBLIC = "id, name, language, status, problem, created_at, delete_after, agent_id, version"
 
 
 def recordings() -> Path:
@@ -56,7 +56,7 @@ def add_call(
 def list_calls(db: psycopg.Connection, business_id: UUID) -> list[dict]:
     return db.execute(
         f"""SELECT {PUBLIC}, report->'metrics' AS metrics FROM call
-            WHERE business_id = %s ORDER BY created_at DESC LIMIT 200""",
+            WHERE business_id = %s AND agent_id IS NULL ORDER BY created_at DESC LIMIT 200""",
         (business_id,),
     ).fetchall()
 
@@ -75,9 +75,15 @@ def delete_files(call_id: UUID) -> None:
 
 def delete_call(db: psycopg.Connection, business_id: UUID, call_id: UUID) -> bool:
     gone = db.execute(
-        "DELETE FROM call WHERE business_id = %s AND id = %s RETURNING id", (business_id, call_id)
+        "DELETE FROM call WHERE business_id = %s AND id = %s RETURNING platform_id",
+        (business_id, call_id),
     ).fetchone()
     if gone:
+        if gone["platform_id"]:
+            db.execute(
+                "INSERT INTO deleted_call VALUES (%s, %s) ON CONFLICT DO NOTHING",
+                (business_id, gone["platform_id"]),
+            )
         delete_files(call_id)
     return bool(gone)
 
@@ -97,7 +103,7 @@ def take_job(db: psycopg.Connection) -> dict | None:
              WHERE status = 'waiting'
                 OR (status = 'working' AND started_at < now() - interval '1 hour')
              ORDER BY created_at LIMIT 1 FOR UPDATE SKIP LOCKED
-           ) RETURNING id, name, agent_channel, language"""
+           ) RETURNING id, name, agent_channel, language, platform_id"""
     ).fetchone()
 
 

@@ -2,7 +2,7 @@
 
 We make the voice agents that businesses use on the phone easier and more natural to talk to, in any industry. Later, we will also set up agents for businesses that have none.
 
-**Status:** finishing stage 1, and the first version of stage 2 works. The [call report](apps/web/README.md) runs on your own computer and has no login yet. A first round of live calls is scored in [the results](demo/results.md). See [the demo](demo/README.md).
+**Status:** first versions of stages 1, 2 and 3 work on your own computer. None has passed its check yet. [The web app](apps/web/README.md) scores calls, suggests changes to a Retell agent, and releases an approved version step by step. It has no login yet. See [the demo](demo/README.md) and [its results](demo/results.md).
 
 **Contents:** [Problem](#1-the-problem) · [Real-world impact](#2-real-world-impact) · [Solution](#3-the-solution) · [How it works](#4-how-it-works) · [Architecture](#5-architecture) · [Repository layout](#6-repository-layout) · [Build order](#7-build-order)
 
@@ -151,7 +151,7 @@ Two rules keep it orderly. `core` depends on nothing else here, and only `connec
 
 ## 7. Build order
 
-Each stage must pass its check before the next starts.
+The checks of stages 1 to 3 are still open. See [why we kept building](docs/decisions/0002-build-stage-3-before-the-checks.md). No business uses the platform until the checks of stages 1 and 2 pass.
 
 | Stage | We build | Check |
 | --- | --- | --- |

@@ -1,5 +1,5 @@
 # Improve
 
-Turns scores into suggested changes to script, timing and voice.
+Turns an agent's scores into suggested changes to its timing, greeting and script. It uses fixed rules, so every suggestion can be traced to a score.
 
-**Starts in stage 3.** See [the architecture](../../docs/architecture.md).
+It does not suggest a different voice or language model, and it does not rewrite a script.

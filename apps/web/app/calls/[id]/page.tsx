@@ -17,7 +17,7 @@ export default function CallPage() {
     if (!window.confirm("Delete this recording and its report? This cannot be undone.")) return;
     try {
       await request(path, { method: "DELETE" });
-      router.push("/");
+      router.push(call?.agent_id ? `/agents/${call.agent_id}` : "/");
     } catch (problem) {
       setDeleteError((problem as Error).message);
     }
@@ -26,7 +26,7 @@ export default function CallPage() {
   if (!call) return <p className={error ? "error" : "note"}>{error ?? "Loading…"}</p>;
   return (
     <>
-      <p><Link href="/">All calls</Link></p>
+      <p>{call.agent_id ? <Link href={`/agents/${call.agent_id}`}>Back to the agent</Link> : <Link href="/">All recordings</Link>}</p>
       <h1 className="file">{call.name}</h1>
       {isOpen(call) && <p role="status">Scoring this call. It can take a few minutes. This page updates by itself.</p>}
       {call.status === "failed" && <p className="error" role="alert">{call.problem}</p>}

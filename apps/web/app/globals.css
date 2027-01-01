@@ -15,6 +15,7 @@
 body { margin: 0; background: var(--page); color: var(--ink); font: 16px/1.5 system-ui, sans-serif; }
 main { max-width: 880px; margin: 0 auto; padding: 24px 20px 64px; }
 .top { border-bottom: 1px solid var(--line); background: var(--surface); padding: 14px 20px; font-weight: 600; }
+.top nav { display: flex; gap: 24px; max-width: 840px; margin: 0 auto; }
 .top a { color: inherit; text-decoration: none; }
 a { color: var(--link); }
 h1 { font-size: 28px; line-height: 1.2; margin: 8px 0; text-wrap: balance; }
@@ -64,6 +65,20 @@ th { font-size: 14px; color: var(--soft); font-weight: 500; overflow-wrap: norma
 .moments li { display: grid; grid-template-columns: 84px 1fr; gap: 12px; align-items: start; padding: 12px 8px; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
 .moments li[aria-current] { background: var(--surface); }
 .footer { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; margin-top: 32px; color: var(--soft); font-size: 14px; }
+
+.list { list-style: none; margin: 0; padding: 0; }
+.list li { border-bottom: 1px solid var(--line); }
+.list a { display: block; padding: 14px 4px; }
+.changes { display: grid; gap: 12px; }
+.change { display: grid; grid-template-columns: 24px 1fr; gap: 12px; }
+.change input[type="checkbox"], .confirm input { width: 20px; min-height: 20px; margin: 2px 0 0; }
+.change p { margin: 4px 0 8px; }
+.change .value { overflow-wrap: anywhere; }
+textarea { font: inherit; width: 100%; padding: 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--page); color: inherit; }
+.confirm { display: grid; grid-template-columns: 24px 1fr; gap: 12px; }
+.stack { display: grid; gap: 16px; }
+.row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.good { color: light-dark(#006c10, #53c556); }
 
 @media (max-width: 600px) {
   .upload { grid-template-columns: 1fr; }

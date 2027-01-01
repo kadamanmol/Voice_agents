@@ -18,6 +18,13 @@ STOCK_PHRASES = (
 )  # fmt: skip
 WRITTEN_FORM = re.compile(r"\d|[₹$%/&]")
 LONG_SENTENCE = 20  # words
+TARGETS = {
+    "reply_delay_median": SLOW_REPLY,
+    "reply_delay_p95": 2.5,
+    "cut_off_rate": 0.02,  # 1 caller turn in 50
+    "false_stop_rate": 0.05,  # 1 acknowledgement in 20
+    "longest_sentence_words": LONG_SENTENCE,
+}
 
 
 def is_acknowledgement(text: str) -> bool:

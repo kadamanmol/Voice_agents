@@ -39,3 +39,16 @@ class Report:
     version: str
     metrics: dict[str, float | int | None]
     findings: list[Finding] = field(default_factory=list)
+
+
+@dataclass(frozen=True)
+class Change:
+    """One suggested edit to an agent."""
+
+    id: str
+    part: str  # "agent" for voice and timing settings, "llm" for the script
+    setting: str
+    action: str  # "set" replaces the value, "add" puts text at the end of it
+    before: str | float | None
+    after: str | float
+    why: str

@@ -19,7 +19,7 @@ def client(monkeypatch, tmp_path):
     monkeypatch.setenv("RECORDINGS_DIR", str(tmp_path / "uploads"))
     import voice_api
 
-    with TestClient(voice_api.app) as client:
+    with TestClient(voice_api.app, base_url="http://localhost") as client:
         yield client
         with db() as connection:
             connection.execute("TRUNCATE business CASCADE")

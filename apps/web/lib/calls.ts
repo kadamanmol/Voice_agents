@@ -17,6 +17,7 @@ export type CallSummary = {
   problem: string | null;
   created_at: string;
   delete_after: string;
+  agent_id: string | null;
   metrics?: Metrics | null;
 };
 export type CallDetail = CallSummary & {
@@ -41,7 +42,7 @@ export const evidence = (f: Finding) => (KINDS[f.kind]?.quote ? `“${f.evidence
 export const clock = (seconds: number) =>
   `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, "0")}`;
 
-export const isOpen = (call: CallSummary) => call.status === "waiting" || call.status === "working";
+export const isOpen = (call: Pick<CallSummary, "status">) => call.status === "waiting" || call.status === "working";
 
 export const STATUS = { waiting: "Waiting", working: "Scoring", done: "Ready", failed: "Could not be scored" };
 

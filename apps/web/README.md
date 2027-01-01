@@ -1,6 +1,7 @@
 # Web app
 
-The call report: upload recordings, see the scores, and listen to each marked moment.
+- **Recordings:** upload calls, see the scores, and listen to each marked moment.
+- **Agents:** score an agent's Retell calls, pick suggested changes, approve a new version, and release it step by step.
 
 ## Run it on your computer
 
@@ -17,5 +18,7 @@ export DATABASE_URL=postgresql:///voice RECORDINGS_DIR=$HOME/voice-recordings MO
 .venv/bin/python -m voice_worker &
 (cd apps/web && npm start)
 ```
+
+To use the Agents page, also set `RETELL_API_KEY` before you start the API and the worker. Never save the key in this repository.
 
 Then open http://127.0.0.1:3000.

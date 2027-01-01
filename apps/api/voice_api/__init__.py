@@ -4,18 +4,21 @@ There is no login yet, so run it only on your own computer.
 """
 
 import shutil
-from collections.abc import Iterator
 from contextlib import asynccontextmanager
 from typing import Annotated, Literal
 from uuid import UUID, uuid4
 
-import psycopg
 import voice_store as store
-from fastapi import Depends, FastAPI, Form, HTTPException, UploadFile
-from fastapi.responses import FileResponse
+from fastapi import Depends, FastAPI, Form, HTTPException, Request, UploadFile
+from fastapi.responses import FileResponse, JSONResponse
+from starlette.middleware.trustedhost import TrustedHostMiddleware
+from voice_connectors.retell import RetellError
+from voice_release import ReleaseError
+
+from voice_api import agents
+from voice_api.access import BUSINESS, Business, Db
 
 MAX_BYTES = 100 * 1024 * 1024
-BUSINESS = "Local"  # replaced by the signed-in business once there is a login
 
 
 @asynccontextmanager
@@ -27,21 +30,30 @@ async def lifespan(_: FastAPI):
 
 
 app = FastAPI(title="Voice agents", lifespan=lifespan)
+app.include_router(agents.router)
+
+# Without a login, only pages served from this computer may use the API.
+app.add_middleware(TrustedHostMiddleware, allowed_hosts=["localhost", "127.0.0.1"])
 
 
-def database() -> Iterator[psycopg.Connection]:
-    with store.connect() as db:
-        yield db
+@app.middleware("http")
+async def same_site_only(request: Request, call_next):
+    if request.method != "GET" and request.headers.get("sec-fetch-site") in (
+        "cross-site",
+        "same-site",
+    ):
+        return JSONResponse({"detail": "This request came from another website."}, 403)
+    return await call_next(request)
 
 
-Db = Annotated[psycopg.Connection, Depends(database)]
+@app.exception_handler(ReleaseError)
+def refused(_: Request, error: ReleaseError) -> JSONResponse:
+    return JSONResponse({"detail": str(error)}, 409)
 
 
-def current_business(db: Db) -> UUID:
-    return store.business(db, BUSINESS)
-
-
-Business = Annotated[UUID, Depends(current_business)]
+@app.exception_handler(RetellError)
+def platform_failed(_: Request, error: RetellError) -> JSONResponse:
+    return JSONResponse({"detail": str(error)}, 502)
 
 
 @app.post("/api/calls", status_code=201)

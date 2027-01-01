@@ -1,6 +1,6 @@
 # Detailed architecture
 
-**Status:** approved on 1 January 2027. Stage 1 is nearly finished and stage 2 is in progress.
+**Status:** approved on 1 January 2027. Stages 1, 2 and 3 are built in a first version. Their checks are still open.
 
 The platform improves existing voice agents first and sets up new ones second. Both use the same core.
 
@@ -63,7 +63,7 @@ Each connector provides the same five actions: read an agent, list calls, fetch 
 | ElevenLabs | Later | [Splits calls between versions by percentage](https://elevenlabs.io/docs/eleven-agents/operate/versioning.md) |
 | Bolna | Later, for India | [Recording, transcript and time to first audio](https://www.bolna.ai/docs/api-reference/executions/get_execution.md) |
 
-**To confirm before stage 3:** how Retell can send a set share of calls to a new version. If it cannot, we split calls by phone number or ask the business's phone provider to do it.
+**Confirmed for Retell:** each phone number can [split its calls between agent versions by weight](https://docs.retellai.com/api-references/update-phone-number.md). A number set to the newest version would use a new version as soon as it is made, so we refuse to make one until the number has a fixed version.
 
 ## 5. Data model
 
