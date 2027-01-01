@@ -1,16 +1,14 @@
 """Suggestion to release and back, against a real database and a pretend Retell."""
 
 import copy
-import os
 
 import pytest
-from voice_connectors import retell
+from conftest import connect
+from voice_connectors.retell import Retell, RetellError
 from voice_improve import HEADING, suggest
 from voice_measure import summarise
 from voice_release.checks import blockers, clearly_worse
 
-URL = os.environ.get("TEST_DATABASE_URL")
-needs_database = pytest.mark.skipif(not URL, reason="TEST_DATABASE_URL is not set")
 NUMBER = "+15550100"
 SLOW = {
     "reply_delay_median": 2.7,
@@ -70,7 +68,7 @@ class FakeRetell:
         name = path.split("/")[1]
         version = query.removeprefix("version=")
         if name == self.fail_on:
-            raise retell.RetellError("Retell could not be reached.")
+            raise RetellError("Retell could not be reached.")
         body = copy.deepcopy(body)
         return copy.deepcopy(getattr(self, name.replace("-", "_"))(path, version, body))
 
@@ -124,28 +122,8 @@ class FakeRetell:
 @pytest.fixture
 def fake(monkeypatch):
     fake = FakeRetell()
-    monkeypatch.setattr(retell, "request", fake.request)
+    monkeypatch.setattr(Retell, "request", lambda self, *args, **rest: fake.request(*args, **rest))
     return fake
-
-
-@pytest.fixture
-def client(fake, monkeypatch, tmp_path):
-    from fastapi.testclient import TestClient
-
-    monkeypatch.setenv("DATABASE_URL", URL)
-    monkeypatch.setenv("RECORDINGS_DIR", str(tmp_path))
-    import voice_api
-
-    with TestClient(voice_api.app, base_url="http://localhost") as client:
-        yield client
-        with db() as connection:
-            connection.execute("TRUNCATE business CASCADE")
-
-
-def db():
-    import voice_store
-
-    return voice_store.connect()
 
 
 def add_scored(version, metrics, count=5, phone=False, early=0):
@@ -153,10 +131,10 @@ def add_scored(version, metrics, count=5, phone=False, early=0):
     import time
 
     import voice_store
-    from voice_store import agents
+    from voice_store import accounts, agents
 
-    with db() as connection:
-        business = voice_store.business(connection, "Local")
+    with connect() as connection:
+        business = accounts.LOCAL_BUSINESS
         calls = [
             {
                 "platform_id": f"{version}-{phone}-{metrics['reply_delay_median']}-{i}",
@@ -182,7 +160,7 @@ def make_version(client, picks=("faster", "keep-going", "greeting", "speech-rule
 def approved(client):
     release = make_version(client).json()["id"]
     add_scored(1, FAST)
-    body = {"name": "Dana Cruz", "confirmed": True}
+    body = {"confirmed": True}
     assert client.post(f"/api/releases/{release}/approve", json=body).status_code == 204
     return release
 
@@ -248,7 +226,6 @@ def test_live_calls_are_judged_only_with_enough_evidence():
 # The whole path
 
 
-@needs_database
 def test_new_version_changes_only_the_copy(client, fake):
     assert make_version(client).status_code == 201
     assert fake.agents[0]["responsiveness"] == 0.2 and fake.agents[1]["responsiveness"] == 1
@@ -258,7 +235,6 @@ def test_new_version_changes_only_the_copy(client, fake):
     assert fake.split() == {0: 1}
 
 
-@needs_database
 def test_an_edited_greeting_is_used(client, fake):
     add_scored(0, SLOW)
     changes = [{"id": "greeting", "text": "Hi, this is the automated assistant."}]
@@ -266,7 +242,6 @@ def test_an_edited_greeting_is_used(client, fake):
     assert fake.llms[1]["begin_message"] == "Hi, this is the automated assistant."
 
 
-@needs_database
 @pytest.mark.parametrize("reference", ["latest", "prod", None])
 def test_refuses_when_a_new_version_would_go_live_by_itself(client, fake, reference):
     fake.numbers[NUMBER]["inbound_agents"][0]["agent_version"] = 0
@@ -278,28 +253,23 @@ def test_refuses_when_a_new_version_would_go_live_by_itself(client, fake, refere
     assert list(fake.agents) == [0]
 
 
-@needs_database
 def test_a_failed_copy_is_removed(client, fake):
     fake.fail_on = "update-retell-llm"
     assert make_version(client).status_code == 502
     assert list(fake.agents) == [0]
 
 
-@needs_database
 def test_nothing_goes_live_without_approval(client, fake):
     release = make_version(client).json()["id"]
     assert share(client, release, 10).status_code == 409
-    early = client.post(
-        f"/api/releases/{release}/approve", json={"name": "Dana Cruz", "confirmed": True}
-    )
+    early = client.post(f"/api/releases/{release}/approve", json={"confirmed": True})
     assert early.status_code == 409 and "scored calls" in early.json()["detail"]
     add_scored(1, FAST)
-    for body in ({"name": " ", "confirmed": True}, {"name": "Dana Cruz", "confirmed": False}):
-        assert client.post(f"/api/releases/{release}/approve", json=body).status_code == 409
+    body = {"confirmed": False}
+    assert client.post(f"/api/releases/{release}/approve", json=body).status_code == 409
     assert fake.split() == {0: 1}
 
 
-@needs_database
 def test_share_grows_and_returns_to_the_exact_setup(client, fake):
     before = copy.deepcopy(fake.numbers)
     release = approved(client)
@@ -314,7 +284,6 @@ def test_share_grows_and_returns_to_the_exact_setup(client, fake):
     assert found["actions"][0]["what"] == "Returned all calls to version 0."
 
 
-@needs_database
 def test_finishing_needs_every_call_on_the_new_version(client, fake):
     release = approved(client)
     share(client, release, 50)
@@ -324,7 +293,6 @@ def test_finishing_needs_every_call_on_the_new_version(client, fake):
     assert client.post(f"/api/releases/{release}/close").status_code == 204
 
 
-@needs_database
 def test_dropping_deletes_only_our_own_unused_copy(client, fake):
     release = make_version(client).json()["id"]
     fake.numbers[NUMBER]["inbound_agents"][0]["agent_version"] = 1
@@ -334,7 +302,6 @@ def test_dropping_deletes_only_our_own_unused_copy(client, fake):
     assert list(fake.agents) == [0]
 
 
-@needs_database
 def test_dropping_keeps_a_version_someone_edited(client, fake):
     release = make_version(client).json()["id"]
     fake.agents[1]["voice_speed"] = 1.1
@@ -342,7 +309,6 @@ def test_dropping_keeps_a_version_someone_edited(client, fake):
     assert list(fake.agents) == [0, 1]
 
 
-@needs_database
 def test_an_edit_in_retell_stops_the_release(client, fake):
     release = approved(client)
     fake.llms[1]["general_prompt"] = "Something else"
@@ -351,7 +317,6 @@ def test_an_edit_in_retell_stops_the_release(client, fake):
     assert fake.split() == {0: 1}
 
 
-@needs_database
 def test_a_number_changed_in_retell_is_left_alone(client, fake):
     release = approved(client)
     share(client, release, 10)
@@ -363,7 +328,6 @@ def test_a_number_changed_in_retell_is_left_alone(client, fake):
     assert fake.numbers[NUMBER]["inbound_agents"][0]["agent_id"] == "other"
 
 
-@needs_database
 def test_a_failed_change_can_be_tried_again(client, fake):
     release = approved(client)
     fake.fail_on = "update-phone-number"
@@ -374,24 +338,22 @@ def test_a_failed_change_can_be_tried_again(client, fake):
     assert fake.split() == {0: 1}
 
 
-@needs_database
 def test_worse_live_results_return_the_calls(client, fake):
     import voice_worker
 
     release = approved(client)
     share(client, release, 50)
     add_scored(0, FAST, count=30, phone=True, early=2)
-    with db() as connection:
+    with connect() as connection:
         voice_worker.watch_releases(connection)
         assert fake.split() == {0: 0.5, 1: 0.5}
     add_scored(1, FAST | {"reply_delay_median": 0.9}, count=30, phone=True, early=15)
-    with db() as connection:
+    with connect() as connection:
         voice_worker.watch_releases(connection)
     assert fake.split() == {0: 1}
     assert "Early hang-ups rose" in client.get("/api/agents/a").json()["actions"][0]["what"]
 
 
-@needs_database
 def test_deleted_calls_do_not_come_back(client, fake):
     fake.calls = [
         {
@@ -411,7 +373,6 @@ def test_deleted_calls_do_not_come_back(client, fake):
     assert client.post("/api/agents/a/calls").json() == {"added": 0}
 
 
-@needs_database
 def test_other_websites_cannot_use_the_api(client):
     headers = {"sec-fetch-site": "cross-site"}
     assert client.post("/api/agents/a/calls", headers=headers).status_code == 403

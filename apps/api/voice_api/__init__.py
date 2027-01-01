@@ -1,49 +1,74 @@
-"""Receives recordings and returns reports.
+"""Receives recordings and returns reports."""
 
-There is no login yet, so run it only on your own computer.
-"""
-
+import hashlib
+import os
 import shutil
 from contextlib import asynccontextmanager
 from typing import Annotated, Literal
+from urllib.parse import urlsplit
 from uuid import UUID, uuid4
 
 import voice_store as store
 from fastapi import Depends, FastAPI, Form, HTTPException, Request, UploadFile
 from fastapi.responses import FileResponse, JSONResponse
+from starlette.middleware.sessions import SessionMiddleware
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 from voice_connectors.retell import RetellError
 from voice_release import ReleaseError
+from voice_store import accounts
+from voice_store.agents import log
 
-from voice_api import agents
-from voice_api.access import BUSINESS, Business, Db
+from voice_api import account, agents, login
+from voice_api.access import AnyMember, Business, Db, public_url, secure
 
 MAX_BYTES = 100 * 1024 * 1024
 
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
+    login.check_settings()
     with store.connect() as db:
         store.prepare(db)
-        store.business(db, BUSINESS)
+        if accounts.local_mode():
+            accounts.prepare_local(db)
     yield
 
 
 app = FastAPI(title="Voice agents", lifespan=lifespan)
-app.include_router(agents.router)
+for part in (login, account, agents):
+    app.include_router(part.router)
 
-# Without a login, only pages served from this computer may use the API.
-app.add_middleware(TrustedHostMiddleware, allowed_hosts=["localhost", "127.0.0.1"])
+# Holds only the short-lived state of a sign-in that has started. Signed, not readable as a login.
+app.add_middleware(
+    SessionMiddleware,
+    secret_key=hashlib.sha256(b"sign-in" + os.environ.get("SECRET_KEY", "").encode()).hexdigest(),
+    session_cookie="sign_in",
+    max_age=600,
+    https_only=secure(),
+)
+# The web app passes requests on from its own address.
+app.add_middleware(
+    TrustedHostMiddleware,
+    allowed_hosts=["localhost", "127.0.0.1", urlsplit(public_url()).hostname],
+)
 
 
 @app.middleware("http")
-async def same_site_only(request: Request, call_next):
-    if request.method != "GET" and request.headers.get("sec-fetch-site") in (
-        "cross-site",
-        "same-site",
-    ):
-        return JSONResponse({"detail": "This request came from another website."}, 403)
-    return await call_next(request)
+async def own_pages_only(request: Request, call_next):
+    """Another website must not be able to act with a signed-in person's browser."""
+    if request.method not in ("GET", "HEAD"):
+        origin = request.headers.get("origin")
+        site = request.headers.get("sec-fetch-site")
+        if site in ("cross-site", "same-site") or (origin and origin not in own_origins()):
+            return JSONResponse({"detail": "This request came from another website."}, 403)
+    response = await call_next(request)
+    response.headers["Cache-Control"] = "no-store"
+    return response
+
+
+def own_origins() -> set[str]:
+    local = {"http://127.0.0.1:3000", "http://localhost:3000"}
+    return {public_url()} | (local if accounts.local_mode() else set())
 
 
 @app.exception_handler(ReleaseError)
@@ -95,10 +120,13 @@ def call(found: Found) -> dict:
 
 
 @app.get("/api/calls/{call_id}/audio")
-def audio(found: Found) -> FileResponse:
+def audio(request: Request, db: Db, member: AnyMember, found: Found) -> FileResponse:
     path = store.wav_path(found["id"])
     if not path.exists():
         raise HTTPException(404, "The recording is not ready.")
+    # A player asks for the file in parts. Record only the first.
+    if request.headers.get("range", "bytes=0-").startswith("bytes=0-"):
+        log(db, member.business, None, member.who, f"Opened the recording {found['name']}.")
     return FileResponse(path, media_type="audio/wav")
 
 

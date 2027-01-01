@@ -1,34 +1,12 @@
 """Upload to report, against a real database. Set TEST_DATABASE_URL to run these."""
 
-import os
 import wave
 
 import numpy as np
 import pytest
+from conftest import connect
 
-URL = os.environ.get("TEST_DATABASE_URL")
-pytestmark = pytest.mark.skipif(not URL, reason="TEST_DATABASE_URL is not set")
 RATE = 8000
-
-
-@pytest.fixture
-def client(monkeypatch, tmp_path):
-    from fastapi.testclient import TestClient
-
-    monkeypatch.setenv("DATABASE_URL", URL)
-    monkeypatch.setenv("RECORDINGS_DIR", str(tmp_path / "uploads"))
-    import voice_api
-
-    with TestClient(voice_api.app, base_url="http://localhost") as client:
-        yield client
-        with db() as connection:
-            connection.execute("TRUNCATE business CASCADE")
-
-
-def db():
-    import voice_store
-
-    return voice_store.connect()
 
 
 class FakeListener:
@@ -46,7 +24,7 @@ class FakeListener:
 def work():
     import voice_worker
 
-    with db() as connection:
+    with connect() as connection:
         return voice_worker.run_once(connection, FakeListener())
 
 
@@ -118,7 +96,7 @@ def test_expired_calls_are_deleted(client, tmp_path):
     import voice_store
 
     send(client, wav(tmp_path, voice(1, 2, 500), voice(4, 5, 700)))
-    with db() as connection:
+    with connect() as connection:
         assert voice_store.delete_expired(connection) == 0
         connection.execute("UPDATE call SET delete_after = now() - interval '1 second'")
         assert voice_store.delete_expired(connection) == 1
@@ -129,8 +107,10 @@ def test_one_business_cannot_see_another(client, tmp_path):
     import voice_store
 
     call = send(client, wav(tmp_path, voice(1, 2, 500), voice(4, 5, 700))).json()
-    with db() as connection:
-        other = voice_store.business(connection, "Other")
+    with connect() as connection:
+        other = connection.execute(
+            "INSERT INTO business (name) VALUES ('Other') RETURNING id"
+        ).fetchone()["id"]
         assert voice_store.get_call(connection, other, call["id"]) is None
         assert voice_store.delete_call(connection, other, call["id"]) is False
 

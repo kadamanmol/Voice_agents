@@ -12,7 +12,7 @@ import voice_release
 import voice_store as store
 from voice_connectors import retell
 from voice_measure import score
-from voice_store import agents
+from voice_store import accounts, agents
 
 from voice_worker.audio import Unusable, convert
 from voice_worker.listen import UNCLEAR, Listener, LocalListener, to_call
@@ -26,11 +26,11 @@ CLEAR_WORDS = {"en"}
 WATCH_EVERY = 300  # seconds
 
 
-def analyse_platform_call(job: dict) -> dict:
+def analyse_platform_call(job: dict, account: retell.Retell) -> dict:
     """Score a Retell call from its own word timings, which needs no speech models."""
     with tempfile.TemporaryDirectory() as name:
         folder = Path(name)
-        retell.download(job["platform_id"], folder)
+        account.download(job["platform_id"], folder)
         recording = folder / f"{job['platform_id']}.wav"
         if not recording.exists():
             raise Unusable("Retell has no recording of this call with separate channels.")
@@ -45,14 +45,14 @@ def analyse_platform_call(job: dict) -> dict:
 def watch_releases(db) -> None:
     for release in agents.live_releases(db):
         try:
-            voice_release.watch(db, release)
+            voice_release.watch(db, accounts.connection(db, release["business_id"]), release)
         except (retell.RetellError, voice_release.ReleaseError) as reason:
             log.warning("Release %s could not be checked: %s", release["id"], reason)
 
 
-def analyse(job: dict, listener: Listener | None = None) -> dict:
+def analyse(db, job: dict, listener: Listener | None = None) -> dict:
     if job["platform_id"]:
-        return analyse_platform_call(job)
+        return analyse_platform_call(job, accounts.connection(db, job["business_id"]))
     wav = store.wav_path(job["id"])
     convert(store.upload_path(job["id"]), wav)
     listener = listener or load(job["language"])
@@ -70,7 +70,7 @@ def run_once(db, listener: Listener | None = None) -> bool:
     if not job:
         return False
     try:
-        store.finish(db, job["id"], analyse(job, listener))
+        store.finish(db, job["id"], analyse(db, job, listener))
         store.upload_path(job["id"]).unlink(missing_ok=True)
     except (Unusable, retell.RetellError) as reason:
         store.fail(db, job["id"], str(reason))
@@ -92,6 +92,7 @@ def main() -> None:
                 watch_releases(db)
                 watched = time.monotonic()
             store.delete_expired(db)
+            accounts.delete_expired_sessions(db)
             if not run_once(db):
                 time.sleep(2)
 

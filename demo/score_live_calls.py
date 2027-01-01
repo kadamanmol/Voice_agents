@@ -4,22 +4,24 @@ RETELL_API_KEY=... python demo/score_live_calls.py
 """
 
 import json
+import os
 from pathlib import Path
 
-from voice_connectors.retell import download, list_calls, to_call
+from voice_connectors.retell import Retell, to_call
 from voice_measure import score
 
 FOLDER = Path("recordings/live")
 
 
 def main() -> None:
-    for item in list_calls():
+    account = Retell(os.environ["RETELL_API_KEY"])
+    for item in account.list_calls():
         if not (item.get("agent_name") or "").startswith("Demo booking"):
             continue
         call_id = item["call_id"]
         recording = FOLDER / f"{call_id}.wav"
         if not recording.exists():
-            download(call_id, FOLDER)
+            account.download(call_id, FOLDER)
         if not recording.exists():
             print(f"\n{call_id}: no recording")
             continue

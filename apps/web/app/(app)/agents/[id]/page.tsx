@@ -1,39 +1,19 @@
 "use client";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { useState } from "react";
 import { isOpenRelease, measure, type Agent } from "@/lib/agents";
-import { request, STATUS } from "@/lib/calls";
+import { STATUS } from "@/lib/calls";
+import { useAction } from "@/lib/use-action";
 import { usePolled } from "@/lib/use-polled";
 import { ReleasePanel } from "./release";
 import { Suggestions } from "./suggestions";
 
 const scoring = (agent: Agent) => agent.waiting > 0;
 
-/** Sends one request at a time, then reloads the page's data. */
-export type Act = (path: string, body?: unknown) => Promise<void>;
-
 export default function AgentPage() {
   const { id } = useParams<{ id: string }>();
   const { data: agent, error, reload } = usePolled<Agent>(`/api/agents/${id}`, scoring);
-  const [busy, setBusy] = useState(false);
-  const [problem, setProblem] = useState<string | null>(null);
-
-  const act: Act = async (path, body) => {
-    setBusy(true);
-    setProblem(null);
-    try {
-      await request(path, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: body === undefined ? undefined : JSON.stringify(body),
-      });
-    } catch (failure) {
-      setProblem((failure as Error).message);
-    }
-    await reload();
-    setBusy(false);
-  };
+  const { act, busy, problem } = useAction(reload);
 
   if (!agent) return <p className={error ? "error" : "note"}>{error ?? "Loading…"}</p>;
   const open = isOpenRelease(agent.release);

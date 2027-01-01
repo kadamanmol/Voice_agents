@@ -1,10 +1,23 @@
 "use client";
 import Link from "next/link";
+import { useMe } from "@/lib/me";
 import { usePolled } from "@/lib/use-polled";
 
 const never = () => false;
 
 export default function Agents() {
+  const { me } = useMe();
+  if (me.connected) return <List />;
+  return (
+    <>
+      <h1>Connect your Retell account</h1>
+      <p className="lead">We read your agents and their calls. Nothing changes until an owner approves it.</p>
+      {me.local ? <p>Set <code>RETELL_API_KEY</code> and start the app again.</p> : <Link className="button" href="/account">Go to your account</Link>}
+    </>
+  );
+}
+
+function List() {
   const { data: agents, error } = usePolled<{ id: string; name: string }[]>("/api/agents", never);
   return (
     <>

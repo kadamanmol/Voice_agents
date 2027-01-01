@@ -86,7 +86,9 @@ def save_release(db: psycopg.Connection, release_id: UUID, status: str, numbers:
     )
 
 
-def log(db: psycopg.Connection, business_id: UUID, agent_id: str, who: str, what: str) -> None:
+def log(
+    db: psycopg.Connection, business_id: UUID, agent_id: str | None, who: str, what: str
+) -> None:
     db.execute(
         "INSERT INTO action (business_id, agent_id, who, what) VALUES (%s, %s, %s, %s)",
         (business_id, agent_id, who, what),
@@ -98,6 +100,15 @@ def actions(db: psycopg.Connection, business_id: UUID, agent_id: str) -> list[di
         """SELECT who, what, at FROM action WHERE business_id = %s AND agent_id = %s
            ORDER BY id DESC LIMIT 50""",
         (business_id, agent_id),
+    ).fetchall()
+
+
+def account_actions(db: psycopg.Connection, business_id: UUID) -> list[dict]:
+    """Everything that is not about one agent, such as people, keys and playback."""
+    return db.execute(
+        """SELECT who, what, at FROM action WHERE business_id = %s AND agent_id IS NULL
+           ORDER BY id DESC LIMIT 100""",
+        (business_id,),
     ).fetchall()
 
 

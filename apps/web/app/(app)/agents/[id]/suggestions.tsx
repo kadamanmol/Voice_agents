@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import { settingName, type Agent } from "@/lib/agents";
-import type { Act } from "./page";
+import type { Act } from "@/lib/use-action";
 
 export function Suggestions({ agent, busy, act }: { agent: Agent; busy: boolean; act: Act }) {
   const [off, setOff] = useState<Record<string, boolean>>({});
@@ -10,7 +10,7 @@ export function Suggestions({ agent, busy, act }: { agent: Agent; busy: boolean;
   const scored = agent.versions.find((v) => v.version === agent.version)?.scored;
 
   const create = () =>
-    act(`/api/agents/${agent.id}/versions`, { changes: picked.map((c) => ({ id: c.id, text: texts[c.id] })) });
+    void act(`/api/agents/${agent.id}/versions`, { changes: picked.map((c) => ({ id: c.id, text: texts[c.id] })) });
 
   return (
     <>

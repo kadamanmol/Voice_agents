@@ -49,6 +49,7 @@ export const STATUS = { waiting: "Waiting", working: "Scoring", done: "Ready", f
 export async function request<T>(path: string, options?: RequestInit): Promise<T> {
   const response = await fetch(path, options).catch(() => null);
   if (!response) throw new Error("The server could not be reached. Try again.");
+  if (response.status === 401) window.location.assign("/login");
   if (!response.ok) {
     const body = await response.json().catch(() => null);
     throw new Error(typeof body?.detail === "string" ? body.detail : "Something went wrong. Try again.");

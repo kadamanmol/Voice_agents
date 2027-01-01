@@ -1,6 +1,44 @@
 CREATE TABLE IF NOT EXISTS business (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  name text NOT NULL UNIQUE
+  name text NOT NULL
+);
+-- Two businesses may share a name.
+ALTER TABLE business DROP CONSTRAINT IF EXISTS business_name_key;
+ALTER TABLE business ADD COLUMN IF NOT EXISTS retell_key text;  -- encrypted
+
+-- Someone who signed in. The login service holds passwords, and we never see them.
+CREATE TABLE IF NOT EXISTS person (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  issuer text NOT NULL,
+  subject text NOT NULL,
+  name text NOT NULL,
+  email text NOT NULL,
+  email_verified boolean NOT NULL,
+  UNIQUE (issuer, subject)
+);
+
+CREATE TABLE IF NOT EXISTS member (
+  business_id uuid NOT NULL REFERENCES business ON DELETE CASCADE,
+  person_id uuid NOT NULL REFERENCES person ON DELETE CASCADE,
+  role text NOT NULL CHECK (role IN ('owner', 'member')),
+  joined_at timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (business_id, person_id)
+);
+
+CREATE TABLE IF NOT EXISTS session (
+  token_hash text PRIMARY KEY,
+  person_id uuid NOT NULL REFERENCES person ON DELETE CASCADE,
+  business_id uuid REFERENCES business ON DELETE SET NULL,
+  expires_at timestamptz NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS invitation (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  business_id uuid NOT NULL REFERENCES business ON DELETE CASCADE,
+  email text NOT NULL,
+  role text NOT NULL CHECK (role IN ('owner', 'member')),
+  expires_at timestamptz NOT NULL,
+  UNIQUE (business_id, email)
 );
 
 CREATE TABLE IF NOT EXISTS call (
@@ -59,8 +97,9 @@ CREATE UNIQUE INDEX IF NOT EXISTS release_open ON release (business_id, agent_id
 CREATE TABLE IF NOT EXISTS action (
   id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
   business_id uuid NOT NULL REFERENCES business ON DELETE CASCADE,
-  agent_id text NOT NULL,
+  agent_id text,  -- empty when the action is not about an agent
   who text NOT NULL,
   what text NOT NULL,
   at timestamptz NOT NULL DEFAULT now()
 );
+ALTER TABLE action ALTER COLUMN agent_id DROP NOT NULL;

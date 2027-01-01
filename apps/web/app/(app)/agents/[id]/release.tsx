@@ -1,7 +1,8 @@
 "use client";
 import { useState } from "react";
 import { measure, settingName, type Release } from "@/lib/agents";
-import type { Act } from "./page";
+import { useMe } from "@/lib/me";
+import type { Act } from "@/lib/use-action";
 
 const TITLES: Record<Release["status"], (r: Release) => string> = {
   testing: (r) => `Version ${r.new_version} is being tested`,
@@ -60,7 +61,7 @@ export function ReleasePanel({ release, numbers, busy, act }: Props) {
 }
 
 function Approve({ release, path, busy, act }: { release: Release; path: string; busy: boolean; act: Act }) {
-  const [name, setName] = useState("");
+  const { me } = useMe();
   const [confirmed, setConfirmed] = useState(false);
   if (release.blockers.length) {
     return (
@@ -71,24 +72,27 @@ function Approve({ release, path, busy, act }: { release: Release; path: string;
       </div>
     );
   }
+  if (!me.owner) return <p>An owner of this business can now approve version {release.new_version}.</p>;
   return (
-    <form className="stack" onSubmit={(e) => { e.preventDefault(); void act(`${path}/approve`, { name, confirmed }); }}>
+    <form className="stack" onSubmit={(e) => { e.preventDefault(); void act(`${path}/approve`, { confirmed }); }}>
       <label className="confirm">
         <input type="checkbox" checked={confirmed} onChange={(e) => setConfirmed(e.target.checked)} required />
         I listened to version {release.new_version}. It says it is automated, and it offers a route to a person.
       </label>
-      <label>Your full name<input value={name} onChange={(e) => setName(e.target.value)} maxLength={100} autoComplete="name" required /></label>
+      <p className="note">This is recorded as approved by {me.name}.</p>
       <div><button disabled={busy}>Approve version {release.new_version}</button></div>
     </form>
   );
 }
 
 function Share({ number, now, path, busy, act }: { number: string; now: number; path: string; busy: boolean; act: Act }) {
+  const { me } = useMe();
   return (
     <div>
       <p><strong>{number}</strong>: {now}% of calls go to the new version.</p>
+      {!me.owner && <p className="note">An owner can change this share.</p>}
       <div className="row">
-        {[10, 25, 50, 100].map((percent) => (
+        {me.owner && [10, 25, 50, 100].map((percent) => (
           <button key={percent} className="quiet" disabled={busy || percent === now} onClick={() => act(`${path}/share`, { number, percent })}>Send {percent}%</button>
         ))}
       </div>

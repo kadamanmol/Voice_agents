@@ -6,8 +6,7 @@ from dataclasses import asdict
 from uuid import UUID
 
 import psycopg
-from voice_connectors import retell
-from voice_connectors.retell import RetellError
+from voice_connectors.retell import Retell, RetellError
 from voice_core import Change
 from voice_measure import summarise
 from voice_store import agents as store
@@ -51,7 +50,7 @@ def fingerprint(agent: dict, llm: dict | None) -> str:
     return hashlib.sha256(json.dumps(settings, sort_keys=True).encode()).hexdigest()
 
 
-def bound_numbers(agent_id: str) -> list[dict]:
+def bound_numbers(retell: Retell, agent_id: str) -> list[dict]:
     """Phone numbers that use this agent."""
     return [n for n in retell.numbers() if any(entries(n, d, agent_id) for d in DIRECTIONS)]
 
@@ -60,7 +59,7 @@ def entries(number: dict, direction: str, agent_id: str) -> list[dict]:
     return [e for e in number.get(direction) or [] if e["agent_id"] == agent_id]
 
 
-def check_fixed(agent_id: str, number: dict) -> None:
+def check_fixed(retell: Retell, agent_id: str, number: dict) -> None:
     """Refuse a number that would start using a new version by itself."""
     for direction in DIRECTIONS:
         for entry in entries(number, direction, agent_id):
@@ -77,7 +76,7 @@ def reference(entry: dict) -> int | str:
     return "latest" if found is None else found
 
 
-def version_in_use(agent_id: str, found: list[dict]) -> int | str:
+def version_in_use(retell: Retell, agent_id: str, found: list[dict]) -> int | str:
     """The one version callers reach today, or the newest when no number uses the agent."""
     used = {
         retell.read_agent(agent_id, reference(entry))[0]["version"]
@@ -91,7 +90,12 @@ def version_in_use(agent_id: str, found: list[dict]) -> int | str:
 
 
 def create(
-    db: psycopg.Connection, business_id: UUID, agent_id: str, changes: list[Change], who: str
+    db: psycopg.Connection,
+    retell: Retell,
+    business_id: UUID,
+    agent_id: str,
+    changes: list[Change],
+    who: str,
 ) -> UUID:
     """Make a new version in Retell that no call uses yet."""
     if not changes:
@@ -100,10 +104,10 @@ def create(
         last = store.latest_release(db, business_id, agent_id)
         if last and last["status"] in OPEN:
             raise ReleaseError("Finish or drop the version you are testing first.")
-        found = bound_numbers(agent_id)
+        found = bound_numbers(retell, agent_id)
         for number in found:
-            check_fixed(agent_id, number)
-        agent, llm = retell.read_agent(agent_id, version_in_use(agent_id, found))
+            check_fixed(retell, agent_id, number)
+        agent, llm = retell.read_agent(agent_id, version_in_use(retell, agent_id, found))
 
         edits: dict[str, dict] = {"agent": {}, "llm": {}}
         for change in changes:
@@ -154,7 +158,7 @@ def load(db: psycopg.Connection, business_id: UUID, release_id: UUID) -> dict:
     return release
 
 
-def check_unchanged(release: dict) -> None:
+def check_unchanged(retell: Retell, release: dict) -> None:
     agent, llm = retell.read_agent(release["agent_id"], release["new_version"])
     if fingerprint(agent, llm) != release["fingerprint"]:
         raise ReleaseError(
@@ -164,25 +168,28 @@ def check_unchanged(release: dict) -> None:
 
 
 def approve(
-    db: psycopg.Connection, business_id: UUID, release_id: UUID, name: str, confirmed: bool
+    db: psycopg.Connection,
+    retell: Retell,
+    business_id: UUID,
+    release_id: UUID,
+    name: str,
+    confirmed: bool,
 ) -> None:
     agent_id = load(db, business_id, release_id)["agent_id"]
     with store.one_at_a_time(db, agent_id):
         release = load(db, business_id, release_id)
         if release["status"] != "testing":
             raise ReleaseError("This version is not waiting for approval.")
-        if not name.strip():
-            raise ReleaseError("Enter the name of the person who approves.")
         if not confirmed:
             raise ReleaseError(
                 "Confirm that the agent says it is automated and offers a route to a person."
             )
         if found := blockers(*summaries(db, release)):
             raise ReleaseError(" ".join(found))
-        check_unchanged(release)
-        store.approve_release(db, release_id, name.strip())
+        check_unchanged(retell, release)
+        store.approve_release(db, release_id, name)
         what = f"Approved version {release['new_version']}."
-        store.log(db, business_id, agent_id, name.strip(), what)
+        store.log(db, business_id, agent_id, name, what)
 
 
 def bindings(number: dict) -> dict:
@@ -206,6 +213,7 @@ def split(original: dict, agent_id: str, version: int, percent: int) -> dict:
 
 def set_share(
     db: psycopg.Connection,
+    retell: Retell,
     business_id: UUID,
     release_id: UUID,
     phone_number: str,
@@ -220,14 +228,14 @@ def set_share(
         release = load(db, business_id, release_id)
         if release["status"] not in ("approved", "live"):
             raise ReleaseError("A named person must approve this version first.")
-        check_unchanged(release)
+        check_unchanged(retell, release)
         number = retell.read_number(phone_number)
         known = release["numbers"].get(phone_number)
         now = bindings(number)
         if known and not same(now, known["current"]):
             raise ReleaseError("This number was changed in Retell. Check it there first.")
         if not known:
-            check_fixed(agent_id, number)
+            check_fixed(retell, agent_id, number)
         original = known["original"] if known else now
         wanted = split(original, agent_id, release["new_version"], percent)
         if not wanted:
@@ -264,7 +272,12 @@ def same(one: dict, other: dict) -> bool:
 
 
 def return_calls(
-    db: psycopg.Connection, business_id: UUID, release_id: UUID, who: str, reason: str = ""
+    db: psycopg.Connection,
+    retell: Retell,
+    business_id: UUID,
+    release_id: UUID,
+    who: str,
+    reason: str = "",
 ) -> None:
     """Send every call back to the setup each number had before the release."""
     agent_id = load(db, business_id, release_id)["agent_id"]
@@ -290,12 +303,12 @@ def return_calls(
         store.log(db, business_id, agent_id, who, what)
 
 
-def remove_version(release: dict) -> str:
+def remove_version(retell: Retell, release: dict) -> str:
     """Delete our unused copy, so nothing that follows the newest version picks it up."""
     agent_id, version = release["agent_id"], release["new_version"]
     in_use = any(
         reference(e) == version
-        for n in bound_numbers(agent_id)
+        for n in bound_numbers(retell, agent_id)
         for d in DIRECTIONS
         for e in entries(n, d, agent_id)
     )
@@ -308,14 +321,16 @@ def remove_version(release: dict) -> str:
     return f"Dropped version {version} and deleted it from Retell."
 
 
-def drop(db: psycopg.Connection, business_id: UUID, release_id: UUID, who: str) -> None:
+def drop(
+    db: psycopg.Connection, retell: Retell, business_id: UUID, release_id: UUID, who: str
+) -> None:
     """Stop testing a version, or close a release once every call uses it."""
     agent_id = load(db, business_id, release_id)["agent_id"]
     with store.one_at_a_time(db, agent_id):
         release = load(db, business_id, release_id)
         version = release["new_version"]
         if release["status"] in ("testing", "approved"):
-            status, what = "dropped", remove_version(release)
+            status, what = "dropped", remove_version(retell, release)
         elif release["status"] == "live" and all(
             n["share"] == 100 for n in release["numbers"].values()
         ):
@@ -326,10 +341,10 @@ def drop(db: psycopg.Connection, business_id: UUID, release_id: UUID, who: str) 
         store.log(db, business_id, agent_id, who, what)
 
 
-def watch(db: psycopg.Connection, release: dict) -> bool:
+def watch(db: psycopg.Connection, retell: Retell, release: dict) -> bool:
     """Import new calls of a live release, and return the calls if results are clearly worse."""
     store.add_platform_calls(db, release["business_id"], retell.recent_calls(release["agent_id"]))
     reason = clearly_worse(*summaries(db, release, phone_only=True))
     if reason:
-        return_calls(db, release["business_id"], release["id"], "Automatic check", reason)
+        return_calls(db, retell, release["business_id"], release["id"], "Automatic check", reason)
     return bool(reason)

@@ -1,7 +1,6 @@
 """Read agents and calls from Retell, and make the changes a business approved."""
 
 import json
-import os
 import time
 import urllib.error
 import urllib.parse
@@ -22,151 +21,148 @@ class RetellError(Exception):
     """The message can be shown to the person using the app."""
 
 
-def request(path: str, body: dict | None = None, method: str | None = None) -> dict:
-    key = os.environ.get("RETELL_API_KEY")
-    if not key:
-        raise RetellError("Retell is not connected. Set RETELL_API_KEY and start the app again.")
-    headers = {
-        "Authorization": f"Bearer {key}",
-        "Content-Type": "application/json",
-        "User-Agent": "voice-agents",
-    }
-    data = None if body is None else json.dumps(body).encode()
-    try:
-        with urllib.request.urlopen(
-            urllib.request.Request(API + path, data, headers, method=method), timeout=60
-        ) as response:
-            return json.loads(response.read() or b"{}")
-    except urllib.error.HTTPError as error:
-        if error.code == 401:
-            raise RetellError("Retell did not accept the API key.") from error
-        try:
-            reason = json.loads(error.read()).get("message", "")
-        except (ValueError, AttributeError):
-            reason = ""
-        raise RetellError(f"Retell refused the request. {reason}".strip()) from error
-    except OSError as error:
-        raise RetellError("Retell could not be reached. Try again in a minute.") from error
+class Retell:
+    """One business's Retell account."""
 
+    def __init__(self, key: str) -> None:
+        self.key = key
 
-def pages(path: str, body: dict | None = None) -> Iterator[dict]:
-    """Every item of a Retell list that is paged through the address."""
-    query = "?limit=1000"
-    while True:
-        page = request(path + query, body)
-        yield from page["items"]
-        if not page.get("has_more"):
-            return
-        query = f"?limit=1000&pagination_key={page['pagination_key']}"
-
-
-def list_agents() -> list[dict]:
-    return [
-        {"id": a["agent_id"], "name": a["agent_name"] or "Unnamed agent"}
-        for a in pages("/v2/list-agents", {})
-        if a.get("channel", "voice") == "voice"
-    ]
-
-
-def read_agent(agent_id: str, version: int | str = "latest") -> tuple[dict, dict | None]:
-    """The agent's settings, and its script when it is a single prompt."""
-    agent = request(f"/get-agent/{agent_id}?version={version}")
-    engine = agent["response_engine"]
-    if engine["type"] != "retell-llm":
-        return agent, None
-    return agent, request(f"/get-retell-llm/{engine['llm_id']}?version={engine['version']}")
-
-
-def create_version(agent_id: str, base: int, agent: dict, llm: dict) -> int:
-    """Copy a version and change the copy. No call uses it unless something points to it."""
-    version = request(f"/create-agent-version/{agent_id}", {"base_version": base})["version"]
-    try:
-        if agent:
-            request(f"/update-agent/{agent_id}?version={version}", agent, "PATCH")
-        if llm:
-            engine = request(f"/get-agent/{agent_id}?version={version}")["response_engine"]
-            path = f"/update-retell-llm/{engine['llm_id']}?version={engine['version']}"
-            request(path, llm, "PATCH")
-    except RetellError:
-        delete_version(agent_id, version)
-        raise
-    return version
-
-
-def delete_version(agent_id: str, version: int) -> None:
-    request(f"/delete-agent-version/{agent_id}?version={version}", method="DELETE")
-
-
-def numbers() -> list[dict]:
-    return list(pages("/v2/list-phone-numbers"))
-
-
-def read_number(number: str) -> dict:
-    return request(f"/get-phone-number/{urllib.parse.quote(number, safe='')}")
-
-
-def update_number(number: str, bindings: dict) -> None:
-    request(f"/update-phone-number/{urllib.parse.quote(number, safe='')}", bindings, "PATCH")
-
-
-def follows_newest(agent_id: str, reference: int | str) -> bool:
-    """Whether this reference starts using a version the moment the version is created."""
-    if isinstance(reference, int) or reference == "latest_published":
-        return False
-    if reference == "latest":
-        return True
-    # A tag that is not assigned to a version falls back to the newest one.
-    tag = request(f"/get-agent-root/{agent_id}")["tags"].get(reference) or {}
-    return tag.get("version") is None
-
-
-def recent_calls(agent_id: str, days: int = 30, limit: int = 100) -> list[dict]:
-    since = int((time.time() - days * 86400) * 1000)
-    found = request(
-        "/v3/list-calls",
-        {
-            "limit": limit,
-            "filter_criteria": {
-                "agent": [{"agent_id": agent_id}],
-                "call_status": {"type": "enum", "op": "in", "value": ["ended"]},
-                "start_timestamp": {"type": "number", "op": "ge", "value": since},
-            },
-        },
-    )["items"]
-    return [
-        {
-            "platform_id": c["call_id"],
-            "agent_id": agent_id,
-            "version": c["agent_version"],
-            "phone": c["call_type"] == "phone_call",
-            "early_hangup": c.get("disconnection_reason") == "user_hangup"
-            and c["duration_ms"] < EARLY_HANGUP * 1000,
-            "ended_at": c["end_timestamp"] / 1000,
-            "duration": c["duration_ms"] / 1000,
+    def request(self, path: str, body: dict | None = None, method: str | None = None) -> dict:
+        headers = {
+            "Authorization": f"Bearer {self.key}",
+            "Content-Type": "application/json",
+            "User-Agent": "voice-agents",
         }
-        for c in found
-        if c.get("disconnection_reason") not in NOT_A_CONVERSATION
-    ]
+        data = None if body is None else json.dumps(body).encode()
+        try:
+            with urllib.request.urlopen(
+                urllib.request.Request(API + path, data, headers, method=method), timeout=60
+            ) as response:
+                return json.loads(response.read() or b"{}")
+        except urllib.error.HTTPError as error:
+            if error.code == 401:
+                raise RetellError("Retell did not accept the API key.") from error
+            try:
+                reason = json.loads(error.read()).get("message", "")
+            except (ValueError, AttributeError):
+                reason = ""
+            raise RetellError(f"Retell refused the request. {reason}".strip()) from error
+        except OSError as error:
+            raise RetellError("Retell could not be reached. Try again in a minute.") from error
 
+    def pages(self, path: str, body: dict | None = None) -> Iterator[dict]:
+        """Every item of a Retell list that is paged through the address."""
+        query = "?limit=1000"
+        while True:
+            page = self.request(path + query, body)
+            yield from page["items"]
+            if not page.get("has_more"):
+                return
+            query = f"?limit=1000&pagination_key={page['pagination_key']}"
 
-def list_calls() -> Iterator[dict]:
-    body: dict = {"limit": 1000}
-    while True:
-        page = request("/v3/list-calls", body)
-        yield from page["items"]
-        if not page.get("has_more"):
-            return
-        body["pagination_key"] = page["pagination_key"]
+    def list_agents(self) -> list[dict]:
+        return [
+            {"id": a["agent_id"], "name": a["agent_name"] or "Unnamed agent"}
+            for a in self.pages("/v2/list-agents", {})
+            if a.get("channel", "voice") == "voice"
+        ]
 
+    def read_agent(self, agent_id: str, version: int | str = "latest") -> tuple[dict, dict | None]:
+        """The agent's settings, and its script when it is a single prompt."""
+        agent = self.request(f"/get-agent/{agent_id}?version={version}")
+        engine = agent["response_engine"]
+        if engine["type"] != "retell-llm":
+            return agent, None
+        return agent, self.request(
+            f"/get-retell-llm/{engine['llm_id']}?version={engine['version']}"
+        )
 
-def download(call_id: str, folder: Path) -> None:
-    """Save the call's details and its recording, if there is one."""
-    details = request(f"/v2/get-call/{call_id}")
-    folder.mkdir(parents=True, exist_ok=True)
-    (folder / f"{call_id}.json").write_text(json.dumps(details, ensure_ascii=False))
-    if url := details.get("recording_multi_channel_url"):
-        with urllib.request.urlopen(url, timeout=60) as response:
-            (folder / f"{call_id}.wav").write_bytes(response.read())
+    def create_version(self, agent_id: str, base: int, agent: dict, llm: dict) -> int:
+        """Copy a version and change the copy. No call uses it unless something points to it."""
+        version = self.request(f"/create-agent-version/{agent_id}", {"base_version": base})[
+            "version"
+        ]
+        try:
+            if agent:
+                self.request(f"/update-agent/{agent_id}?version={version}", agent, "PATCH")
+            if llm:
+                engine = self.request(f"/get-agent/{agent_id}?version={version}")["response_engine"]
+                path = f"/update-retell-llm/{engine['llm_id']}?version={engine['version']}"
+                self.request(path, llm, "PATCH")
+        except RetellError:
+            self.delete_version(agent_id, version)
+            raise
+        return version
+
+    def delete_version(self, agent_id: str, version: int) -> None:
+        self.request(f"/delete-agent-version/{agent_id}?version={version}", method="DELETE")
+
+    def numbers(self) -> list[dict]:
+        return list(self.pages("/v2/list-phone-numbers"))
+
+    def read_number(self, number: str) -> dict:
+        return self.request(f"/get-phone-number/{urllib.parse.quote(number, safe='')}")
+
+    def update_number(self, number: str, bindings: dict) -> None:
+        self.request(
+            f"/update-phone-number/{urllib.parse.quote(number, safe='')}", bindings, "PATCH"
+        )
+
+    def follows_newest(self, agent_id: str, reference: int | str) -> bool:
+        """Whether this reference starts using a version the moment the version is created."""
+        if isinstance(reference, int) or reference == "latest_published":
+            return False
+        if reference == "latest":
+            return True
+        # A tag that is not assigned to a version falls back to the newest one.
+        tag = self.request(f"/get-agent-root/{agent_id}")["tags"].get(reference) or {}
+        return tag.get("version") is None
+
+    def recent_calls(self, agent_id: str, days: int = 30, limit: int = 100) -> list[dict]:
+        since = int((time.time() - days * 86400) * 1000)
+        found = self.request(
+            "/v3/list-calls",
+            {
+                "limit": limit,
+                "filter_criteria": {
+                    "agent": [{"agent_id": agent_id}],
+                    "call_status": {"type": "enum", "op": "in", "value": ["ended"]},
+                    "start_timestamp": {"type": "number", "op": "ge", "value": since},
+                },
+            },
+        )["items"]
+        return [
+            {
+                "platform_id": c["call_id"],
+                "agent_id": agent_id,
+                "version": c["agent_version"],
+                "phone": c["call_type"] == "phone_call",
+                "early_hangup": c.get("disconnection_reason") == "user_hangup"
+                and c["duration_ms"] < EARLY_HANGUP * 1000,
+                "ended_at": c["end_timestamp"] / 1000,
+                "duration": c["duration_ms"] / 1000,
+            }
+            for c in found
+            if c.get("disconnection_reason") not in NOT_A_CONVERSATION
+        ]
+
+    def list_calls(self) -> Iterator[dict]:
+        body: dict = {"limit": 1000}
+        while True:
+            page = self.request("/v3/list-calls", body)
+            yield from page["items"]
+            if not page.get("has_more"):
+                return
+            body["pagination_key"] = page["pagination_key"]
+
+    def download(self, call_id: str, folder: Path) -> None:
+        """Save the call's details and its recording, if there is one."""
+        details = self.request(f"/v2/get-call/{call_id}")
+        folder.mkdir(parents=True, exist_ok=True)
+        (folder / f"{call_id}.json").write_text(json.dumps(details, ensure_ascii=False))
+        if url := details.get("recording_multi_channel_url"):
+            with urllib.request.urlopen(url, timeout=60) as response:
+                (folder / f"{call_id}.wav").write_bytes(response.read())
 
 
 def words(details: dict, role: str) -> list[dict]:

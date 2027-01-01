@@ -29,13 +29,11 @@ def connect() -> psycopg.Connection:
 
 
 def prepare(db: psycopg.Connection) -> None:
-    db.execute((Path(__file__).parent / "schema.sql").read_text())
+    with db.transaction():
+        # The app and the worker may start at the same moment.
+        db.execute("SELECT pg_advisory_xact_lock(1)")
+        db.execute((Path(__file__).parent / "schema.sql").read_text())
     recordings().mkdir(parents=True, exist_ok=True)
-
-
-def business(db: psycopg.Connection, name: str) -> UUID:
-    db.execute("INSERT INTO business (name) VALUES (%s) ON CONFLICT DO NOTHING", (name,))
-    return db.execute("SELECT id FROM business WHERE name = %s", (name,)).fetchone()["id"]
 
 
 def add_call(
@@ -103,7 +101,7 @@ def take_job(db: psycopg.Connection) -> dict | None:
              WHERE status = 'waiting'
                 OR (status = 'working' AND started_at < now() - interval '1 hour')
              ORDER BY created_at LIMIT 1 FOR UPDATE SKIP LOCKED
-           ) RETURNING id, name, agent_channel, language, platform_id"""
+           ) RETURNING id, business_id, name, agent_channel, language, platform_id"""
     ).fetchone()
 
 
