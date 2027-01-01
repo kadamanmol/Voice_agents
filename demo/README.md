@@ -7,7 +7,9 @@ A dental booking call in two versions, one deliberately robotic and one improved
 | `calls/` | Written scripts for four acted calls, including every pause |
 | `make_calls.py` | Records the scripts and scores the recordings |
 | `agents/` | Prompts and settings for four live agents on Retell |
-| `create_retell_agents.py` | Creates those agents. Run on 1 January 2027, and the saved settings match these files. No calls made yet |
+| `create_retell_agents.py` | Creates those agents. Run on 1 January 2027, and the saved settings match these files. |
+| `score_live_calls.py` | Downloads the agents' calls and scores them |
+| `results.md` | What the live calls showed |
 
 The acted calls show what the differences sound like, and check that the scoring finds problems we put there on purpose. They do not show how a live agent performs. That needs the Retell agents.
 

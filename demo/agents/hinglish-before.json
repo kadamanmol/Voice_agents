@@ -15,6 +15,13 @@
     "interruption_sensitivity": 1,
     "enable_backchannel": false,
     "voice_speed": 0.95,
-    "voice_id": "inworld-Saanvi"
+    "voice_id": "inworld-Saanvi",
+    "stt_mode": "accurate",
+    "boosted_keywords": [
+      "appointment",
+      "cleaning",
+      "Thursday",
+      "robot"
+    ]
   }
 }

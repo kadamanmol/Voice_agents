@@ -17,6 +17,13 @@
     "backchannel_frequency": 0.4,
     "enable_dynamic_responsiveness": true,
     "voice_speed": 1.05,
-    "voice_id": "inworld-Saanvi"
+    "voice_id": "inworld-Saanvi",
+    "stt_mode": "accurate",
+    "boosted_keywords": [
+      "appointment",
+      "cleaning",
+      "Thursday",
+      "robot"
+    ]
   }
 }

@@ -7,13 +7,23 @@
   },
   "agent": {
     "agent_name": "Demo booking, english-after",
-    "language": "en-US",
+    "language": [
+      "en-US",
+      "en-IN"
+    ],
     "responsiveness": 1,
     "interruption_sensitivity": 0.7,
     "enable_backchannel": true,
     "backchannel_frequency": 0.4,
     "enable_dynamic_responsiveness": true,
     "voice_speed": 1.05,
-    "voice_id": "retell-Cimo"
+    "voice_id": "retell-Cimo",
+    "stt_mode": "accurate",
+    "boosted_keywords": [
+      "appointment",
+      "cleaning",
+      "Thursday",
+      "robot"
+    ]
   }
 }

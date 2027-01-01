@@ -14,10 +14,11 @@ demo = ["kokoro-onnx>=0.4.9"]
 dev = ["pytest>=8", "ruff>=0.8"]
 
 [tool.setuptools]
-packages = ["voice_core", "voice_measure", "voice_practice"]
+packages = ["voice_core", "voice_connectors", "voice_measure", "voice_practice"]
 
 [tool.setuptools.package-dir]
 voice_core = "packages/core/voice_core"
+voice_connectors = "packages/connectors/voice_connectors"
 voice_measure = "packages/measure/voice_measure"
 voice_practice = "packages/practice/voice_practice"
 
