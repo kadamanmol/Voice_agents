@@ -70,7 +70,7 @@ th { font-size: 14px; color: var(--soft); font-weight: 500; overflow-wrap: norma
 .list li { border-bottom: 1px solid var(--line); }
 .list a { display: block; padding: 14px 4px; }
 .changes { display: grid; gap: 12px; }
-.change { display: grid; grid-template-columns: 24px 1fr; gap: 12px; }
+.change { display: grid; grid-template-columns: 24px 1fr; gap: 12px; align-items: start; }
 .change input[type="checkbox"], .confirm input { width: 20px; min-height: 20px; margin: 2px 0 0; }
 .change p { margin: 4px 0 8px; }
 .change .value { overflow-wrap: anywhere; }
