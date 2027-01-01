@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Automatic test calls</title>
+<style>
+body{max-width:620px;margin:40px auto;padding:0 20px;font:16px/1.5 system-ui,sans-serif;color:#111;background:#fff}
+button{font:inherit;font-weight:600;padding:12px 24px;border:0;border-radius:8px;background:#0a5cff;color:#fff;cursor:pointer}
+button:disabled{opacity:.5;cursor:default}
+#summary{font-weight:600}
+</style>
+<h1>Automatic test calls</h1>
+<p>A recorded caller phones each demo agent and says the same words every time. Your microphone is not used. Mute your computer if you don't want to hear it.</p>
+<p>Keep this tab open and in front until it finishes.</p>
+<button id="start">Start the calls</button>
+<p id="summary" role="status"></p>
+<ol id="calls" style="list-style:none;padding:0"></ol>
+<script id="data" type="application/json">__DATA__</script>
+<script>__SCRIPT__</script>
+</html>
