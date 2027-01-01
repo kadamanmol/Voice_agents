@@ -3,8 +3,7 @@
     cd packages/practice/caller && npm install && npm run build && cd -
     RETELL_API_KEY=... python demo/build_caller.py --model kokoro-v1.0.onnx --voices voices-v1.0.bin
 
-The page holds a one-time pass for each call and never the API key. The passes stop working
-after a few hours. Each call is charged only when it is made.
+The page asks for a Retell public key, which can only start calls. It never holds the API key.
 """
 
 import argparse
@@ -16,7 +15,7 @@ import random
 from pathlib import Path
 
 import soundfile
-from create_retell_agents import list_agents, load_agents, post
+from create_retell_agents import list_agents, load_agents
 from kokoro_onnx import Kokoro
 
 CALLER = Path(__file__).parent.parent / "packages/practice/caller"
@@ -68,19 +67,8 @@ def main() -> None:
     calls = []
     for name, config in load_agents().items():
         agent_id = ids[config["agent"]["agent_name"]]
-        for _ in range(args.calls_each):
-            body = {
-                "agent_id": agent_id,
-                "agent_version": "latest",
-                "metadata": {"source": "practice"},
-            }
-            calls.append(
-                {
-                    "agent_id": agent_id,
-                    "language": name.split("-")[0],
-                    "web_call": post("/v3/create-web-call", body, key),
-                }
-            )
+        call = {"agent_id": agent_id, "language": name.split("-")[0]}
+        calls += [call] * args.calls_each
     random.shuffle(calls)
 
     data = json.dumps({"calls": calls, "clips": clips}).replace("<", "\\u003c")

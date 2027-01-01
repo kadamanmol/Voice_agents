@@ -1,4 +1,4 @@
-// Runs prepared calls in a browser. Plays recorded caller lines, so the microphone is never used.
+// Runs test calls in a browser. Plays recorded caller lines, so the microphone is never used.
 import { RetellClient } from "retell-client-js-sdk";
 import { drive } from "./driver.js";
 
@@ -7,6 +7,7 @@ const AT_ONCE = 2;
 
 const audio = new AudioContext();
 const list = document.getElementById("calls");
+const form = document.getElementById("form");
 const button = document.getElementById("start");
 const summary = document.getElementById("summary");
 
@@ -21,19 +22,17 @@ const show = (i, text) => (rows[i].textContent = `Call ${i + 1}: ${text}`);
 let nextStream = null;
 navigator.mediaDevices.getUserMedia = async () => nextStream;
 
+let client;
 let starting = Promise.resolve();
 function start(call) {
   const opened = starting.then(async () => {
     const line = audio.createMediaStreamDestination();
     nextStream = line.stream;
-    const client = new RetellClient({
-      key: "unused",
-      fetch: (url, options) =>
-        String(url).includes("/create-web-call")
-          ? Promise.resolve(Response.json(call.web_call, { status: 201 }))
-          : fetch(url, options),
+    const session = client.createWebCall({
+      agent_id: call.agent_id,
+      agent_version: "latest",
+      metadata: { source: "practice" },
     });
-    const session = client.createWebCall({ agent_id: call.agent_id });
     const seen = {};
     session.on("error", (error) => (seen.error = String(error?.message ?? error)));
     await Promise.race([session.ready.catch(() => {}), new Promise((r) => setTimeout(r, 10000))]);
@@ -69,8 +68,16 @@ async function run(i, voices) {
   }
 }
 
-button.addEventListener("click", async () => {
+form.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const key = document.getElementById("key").value.trim();
+  if (!key.startsWith("public_key_")) {
+    summary.textContent = "That is not a public key. A Retell public key starts with public_key_.";
+    return;
+  }
   button.disabled = true;
+  summary.textContent = "";
+  client = new RetellClient({ key });
   await audio.resume();
   const voices = Object.fromEntries(
     await Promise.all(Object.keys(clips).map(async (name) => [name, await decode(name)])),
@@ -78,6 +85,7 @@ button.addEventListener("click", async () => {
   // One call first. If it fails, stop instead of repeating the same problem.
   if (!(await run(0, voices))) {
     summary.textContent = "The first call did not work, so the rest were not started. Tell Claude what the list says.";
+    button.disabled = false;
     return;
   }
   let next = 1;

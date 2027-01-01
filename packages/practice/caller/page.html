@@ -5,6 +5,8 @@
 <title>Automatic test calls</title>
 <style>
 body{max-width:620px;margin:40px auto;padding:0 20px;font:16px/1.5 system-ui,sans-serif;color:#111;background:#fff}
+label{display:block;font-weight:600}
+input{display:block;width:100%;box-sizing:border-box;font:inherit;padding:12px;margin:6px 0 12px;border:1px solid #888;border-radius:8px}
 button{font:inherit;font-weight:600;padding:12px 24px;border:0;border-radius:8px;background:#0a5cff;color:#fff;cursor:pointer}
 button:disabled{opacity:.5;cursor:default}
 #summary{font-weight:600}
@@ -12,7 +14,12 @@ button:disabled{opacity:.5;cursor:default}
 <h1>Automatic test calls</h1>
 <p>A recorded caller phones each demo agent and says the same words every time. Your microphone is not used. Mute your computer if you don't want to hear it.</p>
 <p>Keep this tab open and in front until it finishes.</p>
+<form id="form">
+<label for="key">Retell public key</label>
+<input id="key" autocomplete="off" spellcheck="false" placeholder="public_key_…" required>
 <button id="start">Start the calls</button>
+</form>
+<p>The key goes only to Retell and is not saved.</p>
 <p id="summary" role="status"></p>
 <ol id="calls" style="list-style:none;padding:0"></ol>
 <script id="data" type="application/json">__DATA__</script>
