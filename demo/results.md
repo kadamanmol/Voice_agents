@@ -12,7 +12,7 @@ The same person tested version 1. All calls lasted over a minute.
 | Slowest reply | 5.3 s | 2.9 s | 4.9 s | 1.9 s |
 | Stock phrases | 1 | 0 | 6 and 3 | 0 |
 | Dates spoken as digits | 2 turns | None | None | None |
-| Booking confirmed by the agent | No | No | No | Yes |
+| Booking confirmed by the agent | Almost, then interrupted | No, still asking at the end | No | Yes |
 | Understood "are you a robot?" | No | Yes | Not reached | Yes |
 
 - **Hinglish is the clearest result.** The improved agent nearly met the 1.2 second target and completed the booking.
