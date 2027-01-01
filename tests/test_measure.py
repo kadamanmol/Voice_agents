@@ -74,3 +74,19 @@ def test_times_come_back_from_the_audio(tmp_path):
     for a, b in zip(written.turns, heard.turns, strict=True):
         assert abs(a.start - b.start) < 0.05 and abs(a.end - b.end) < 0.05
     assert abs(score(heard).metrics["reply_delay_median"] - 1.5) < 0.1
+
+
+def test_digits_from_speech_recognition_are_not_blamed():
+    spoken = call(("agent", 0, 3, "We have 10:30."))
+    assert score(spoken).metrics["written_forms"] == 1
+    assert score(spoken, words="heard").metrics["written_forms"] is None
+
+
+def test_unclear_words_leave_only_timing():
+    found = score(
+        call(("caller", 0, 1, "Hello"), ("agent", 4, 6, "Certainly. Is it A? Is it B?")),
+        words="unclear",
+    )
+    assert found.metrics["reply_delay_median"] == 3
+    assert found.metrics["stock_phrases"] is None
+    assert [f.kind for f in found.findings] == ["slow_reply"]

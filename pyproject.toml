@@ -10,17 +10,25 @@ requires-python = ">=3.11"
 dependencies = ["numpy>=2"]
 
 [project.optional-dependencies]
+api = ["fastapi>=0.115", "psycopg[binary]>=3.2", "python-multipart>=0.0.18", "uvicorn>=0.32"]
+worker = ["psycopg[binary]>=3.2", "sherpa-onnx>=1.12"]
 demo = ["kokoro-onnx>=0.4.9", "soundfile>=0.13"]
-dev = ["pytest>=8", "ruff>=0.8"]
+dev = ["httpx>=0.27", "pytest>=8", "ruff>=0.8"]
 
 [tool.setuptools]
-packages = ["voice_core", "voice_connectors", "voice_measure", "voice_practice"]
+packages = ["voice_core", "voice_connectors", "voice_measure", "voice_practice", "voice_store", "voice_api", "voice_worker"]
 
 [tool.setuptools.package-dir]
 voice_core = "packages/core/voice_core"
 voice_connectors = "packages/connectors/voice_connectors"
 voice_measure = "packages/measure/voice_measure"
 voice_practice = "packages/practice/voice_practice"
+voice_store = "packages/store/voice_store"
+voice_api = "apps/api/voice_api"
+voice_worker = "apps/worker/voice_worker"
+
+[tool.setuptools.package-data]
+voice_store = ["schema.sql"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

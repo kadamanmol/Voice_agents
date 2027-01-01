@@ -2,24 +2,26 @@
 
 import re
 from statistics import median
+from typing import Literal
 
 from voice_core import Call, Finding, Report
 
 SLOW_REPLY = 1.2  # seconds
 ACKNOWLEDGEMENTS = {
     "ok", "okay", "yes", "yeah", "right", "sure", "uh-huh", "mm-hmm", "haan", "haan ji",
-    "ji", "achha", "theek hai",
+    "ji", "achha", "theek hai", "हाँ", "हां", "जी", "हाँ जी", "ओके", "अच्छा", "ठीक है",
 }  # fmt: skip
 STOCK_PHRASES = (
     "great question", "certainly", "i understand your concern", "thank you for providing",
     "is there anything else i can assist", "your call is important", "kripya", "dhanyavaad",
+    "कृपया", "धन्यवाद",
 )  # fmt: skip
 WRITTEN_FORM = re.compile(r"\d|[₹$%/&]")
 LONG_SENTENCE = 20  # words
 
 
 def is_acknowledgement(text: str) -> bool:
-    return re.sub(r"[^\w\s-]", "", text).strip().lower() in ACKNOWLEDGEMENTS
+    return text.strip(" \t\n.,!?।-").lower() in ACKNOWLEDGEMENTS
 
 
 def percentile_95(values: list[float]) -> float:
@@ -36,7 +38,7 @@ def timing(call: Call) -> tuple[dict, list[Finding]]:
         speaking = next((a for a in agent if a.start < turn.start < a.end), None)
         if speaking and is_acknowledgement(turn.text):
             acknowledgements += 1
-            unfinished = not speaking.text.rstrip().endswith((".", "?", "!"))
+            unfinished = not speaking.text.rstrip().endswith((".", "?", "!", "।"))
             if unfinished and speaking.end - turn.start < 0.8:
                 false_stops += 1
                 findings.append(
@@ -73,12 +75,12 @@ def timing(call: Call) -> tuple[dict, list[Finding]]:
     }, findings
 
 
-def wording(call: Call) -> tuple[dict, list[Finding]]:
+def wording(call: Call, heard: bool) -> tuple[dict, list[Finding]]:
     findings = []
     longest = stock = written = multi_question = 0
     for turn in call.by("agent"):
         text = turn.text
-        for sentence in re.split(r"(?<=[.?!])\s+", text):
+        for sentence in re.split(r"(?<=[.?!।])\s+", text):
             words = len(sentence.split())
             longest = max(longest, words)
             if words > LONG_SENTENCE:
@@ -87,7 +89,7 @@ def wording(call: Call) -> tuple[dict, list[Finding]]:
             if phrase in text.lower():
                 stock += 1
                 findings.append(Finding("stock_phrase", turn.start, turn.end, phrase))
-        if WRITTEN_FORM.search(text):
+        if not heard and WRITTEN_FORM.search(text):
             written += 1
             findings.append(Finding("written_form", turn.start, turn.end, text))
         if text.count("?") > 1:
@@ -96,13 +98,21 @@ def wording(call: Call) -> tuple[dict, list[Finding]]:
     return {
         "longest_sentence_words": longest,
         "stock_phrases": stock,
-        "written_forms": written,
+        "written_forms": None if heard else written,
         "turns_with_several_questions": multi_question,
     }, findings
 
 
-def score(call: Call) -> Report:
-    timing_metrics, timing_findings = timing(call)
-    wording_metrics, wording_findings = wording(call)
-    findings = sorted(timing_findings + wording_findings, key=lambda f: f.start)
-    return Report(call.id, call.version, timing_metrics | wording_metrics, findings)
+def score(call: Call, *, words: Literal["exact", "heard", "unclear"] = "exact") -> Report:
+    """Score a call. `words` says how far the text can be trusted.
+
+    exact: the agent platform gave us the text.
+    heard: speech recognition wrote it. "Ten thirty" becomes "10:30", so digits prove nothing.
+    unclear: speech recognition is too weak in this language, so only timing is scored.
+    """
+    metrics, findings = timing(call)
+    wording_metrics, wording_findings = wording(call, heard=words != "exact")
+    if words == "unclear":
+        wording_metrics, wording_findings = dict.fromkeys(wording_metrics), []
+    ordered = sorted(findings + wording_findings, key=lambda f: f.start)
+    return Report(call.id, call.version, metrics | wording_metrics, ordered)

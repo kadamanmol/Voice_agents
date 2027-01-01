@@ -17,3 +17,5 @@ recordings/
 *.egg-info/
 *.onnx
 *.bin
+next-env.d.ts
+*.tsbuildinfo

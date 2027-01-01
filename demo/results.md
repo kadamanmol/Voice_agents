@@ -41,3 +41,17 @@ One person tested version 0 of each agent in the browser. Three calls were long 
 **Changed for version 1, in all four agents:** Retell's "accurate" listening mode, four boosted words, and Indian English added to the English agents. Both versions got the same change, so the comparison is still about script and turn-taking. Accurate mode may add delay, which round 2 will show.
 
 Caller times come from Retell's word timings. Agent times come from the audio. `score_live_calls.py` repeats the measurement.
+
+## The call report against Retell's word timings
+
+The report works from the recording alone. We ran it on three noisy live calls and compared the middle reply delay with the one based on Retell's word timings.
+
+| Call | Retell timings | Call report |
+| --- | --- | --- |
+| English, before | 4.95 s | 4.67 s |
+| English, after | 1.49 s | 1.54 s |
+| Hinglish, before | 4.66 s | 4.03 s |
+
+The two did not agree on how often the agent talked over the caller: Retell timings gave 1, 0 and 1, and the report gave 0, 0 and 2. Other people were talking in the room. Quiet calls are needed to judge that score.
+
+We chose the speech detector's setting using these same calls, so this is not an independent check. No human listeners have been compared with the scores yet.

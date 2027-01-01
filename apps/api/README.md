@@ -1,5 +1,5 @@
 # API
 
-Checks who is asking, stores requests and starts jobs.
+Receives recordings, returns reports, plays recordings and deletes calls.
 
-**Starts in stage 2.** See [the architecture](../../docs/architecture.md).
+**There is no login yet.** Run it only on your own computer, and do not put it on the internet.
