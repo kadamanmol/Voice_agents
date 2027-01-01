@@ -1,6 +1,6 @@
 # 1. Improve existing agents before setting up new ones
 
-**Status:** proposed
+**Status:** approved on 1 January 2027
 
 **Decision:** build measuring, improving and testing first. Add new-agent setup on top of it.
 

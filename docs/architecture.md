@@ -1,6 +1,6 @@
 # Detailed architecture
 
-**Status:** proposed, not approved. Nothing here has been built or tested.
+**Status:** approved on 1 January 2027. Nothing here has been built or tested yet.
 
 The platform improves existing voice agents first and sets up new ones second. Both use the same core.
 
@@ -126,7 +126,7 @@ A business with few calls therefore gets test results and listener preference, n
 
 - **Notice.** The call notice must say that outside AI tools analyse the call. A US lawsuit is [testing this point](https://www.fisherphillips.com/en/insights/insights/ai-call-monitoring-lawsuits-are-heating-up).
 - **Use of recordings.** Only to improve that business's own agent. Never to train shared models.
-- **Deletion.** Recordings are deleted after 30 days by default, unless a law or contract needs longer. The 30 days is a suggestion.
+- **Deletion.** Recordings are deleted after 30 days by default, unless a law or contract needs longer.
 - **Access.** Platform keys are encrypted, never shown again after entry, and limited to one business.
 - **Record of actions.** Every approval, release and recording playback is logged.
 - **Country rules.** Each country has its own settings for consent, hours and declarations. Outgoing calls stay off until they are complete.
@@ -142,9 +142,9 @@ A lawyer should review the notice and contract before the first US pilot.
 | New version performs worse | Calls return to the old version, and the business is told |
 | Agent was edited outside our platform | The release stops, and we import the agent again |
 
-## 10. Proposed technology
+## 10. Technology
 
-| Part | Proposal | Why |
+| Part | Choice | Why |
 | --- | --- | --- |
 | API, workers and scoring | Python with FastAPI | Strong audio and speech libraries |
 | Web app | TypeScript with Next.js | Common, easy to hire for |
@@ -155,13 +155,15 @@ A lawyer should review the notice and contract before the first US pilot.
 
 Start as one API and one worker, not many small services. The folders already keep the parts separate.
 
-## 11. To settle before this is final
+## 11. Decided on approval
 
-| Question | Suggestion |
+| Question | Decision |
 | --- | --- |
 | First live voice platform | Retell |
 | Demo scenario | Appointment booking |
 | Demo languages | English and Hinglish |
-| Technology in section 10 | As proposed |
+| Technology | As in section 10 |
 | Where US customer data is stored | In the US |
 | How long recordings are kept | 30 days |
+
+Later changes go in [decisions](decisions/README.md).

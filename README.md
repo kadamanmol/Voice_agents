@@ -126,7 +126,7 @@ flowchart TB
 
 Voice engines and phone lines are bought. Measuring, improving, testing and reporting are built here.
 
-The full design is in [docs/architecture.md](docs/architecture.md): components, data model, scoring, release rules, security and open questions. It is a **proposal until it is approved**.
+The full design is in [docs/architecture.md](docs/architecture.md): components, data model, scoring, release rules, security and open questions. It was approved on 1 January 2027.
 
 ## 6. Repository layout
 
