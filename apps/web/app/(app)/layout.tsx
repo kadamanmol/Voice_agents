@@ -16,7 +16,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
     <MeProvider value={{ me, reload }}>
       <header className="top">
         <nav>
-          {me.business && <><Link href="/">Recordings</Link><Link href="/agents">Agents</Link></>}
+          {me.business && <><Link href="/">Recordings</Link><Link href="/agents">Agents</Link><Link href="/requests">Requests</Link></>}
           {me.business && !me.local && <Link href="/account">{business?.name ?? "Account"}</Link>}
         </nav>
       </header>

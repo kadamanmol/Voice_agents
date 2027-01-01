@@ -103,3 +103,13 @@ CREATE TABLE IF NOT EXISTS action (
   at timestamptz NOT NULL DEFAULT now()
 );
 ALTER TABLE action ALTER COLUMN agent_id DROP NOT NULL;
+
+-- The first release of a new agent has no older version.
+ALTER TABLE release ALTER COLUMN old_version DROP NOT NULL;
+
+-- What the caller asked for, and who dealt with it. Plain json keeps the order of the answers.
+ALTER TABLE call
+  ADD COLUMN IF NOT EXISTS answers json,
+  ADD COLUMN IF NOT EXISTS handled_by text,
+  ADD COLUMN IF NOT EXISTS handled_at timestamptz;
+UPDATE call SET answers = (report->'answers')::json WHERE answers IS NULL AND report ? 'answers';

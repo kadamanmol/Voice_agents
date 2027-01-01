@@ -26,7 +26,7 @@ export function Report({ call, report }: Props) {
     { label: "Longest sentence", value: metrics.longest_sentence_words == null ? "–" : `${metrics.longest_sentence_words} words`, goal: `${LIMITS.sentenceWords} words or fewer`, bad: over(metrics.longest_sentence_words, LIMITS.sentenceWords) },
   ];
 
-  const answers = Object.entries(report.answers ?? {});
+  const answers = Object.entries(call.answers ?? {});
 
   return (
     <>

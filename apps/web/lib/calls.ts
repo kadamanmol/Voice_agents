@@ -21,7 +21,8 @@ export type CallSummary = {
   metrics?: Metrics | null;
 };
 export type CallDetail = CallSummary & {
-  report: { metrics: Metrics; findings: Finding[]; turns: Turn[]; answers?: Record<string, string> } | null;
+  report: { metrics: Metrics; findings: Finding[]; turns: Turn[]; } | null;
+  answers: Record<string, string> | null;
 };
 
 export const LIMITS = { middleReply: 1.2, slowReply: 2.5, sentenceWords: 20 };

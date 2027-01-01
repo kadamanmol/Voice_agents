@@ -61,7 +61,7 @@ def list_calls(db: psycopg.Connection, business_id: UUID) -> list[dict]:
 
 def get_call(db: psycopg.Connection, business_id: UUID, call_id: UUID) -> dict | None:
     return db.execute(
-        f"SELECT {PUBLIC}, report FROM call WHERE business_id = %s AND id = %s",
+        f"SELECT {PUBLIC}, report, answers FROM call WHERE business_id = %s AND id = %s",
         (business_id, call_id),
     ).fetchone()
 

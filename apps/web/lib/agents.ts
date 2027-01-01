@@ -19,7 +19,8 @@ export type VersionScores = {
 export type Comparison = { measure: string; label: string; old: number | null; new: number | null; target: number; ok: boolean };
 export type Release = {
   id: string;
-  old_version: number;
+  /** Null for the first version of a new agent. */
+  old_version: number | null;
   new_version: number;
   changes: Change[];
   status: "testing" | "approved" | "live" | "finished" | "returned" | "dropped";
@@ -34,6 +35,7 @@ export type Agent = {
   version: number | null;
   script_editable: boolean;
   numbers: string[];
+  free_numbers: string[];
   waiting: number;
   versions: VersionScores[];
   calls: { id: string; version: number; phone: boolean; early_hangup: boolean; status: "waiting" | "working" | "done" | "failed"; created_at: string }[];
@@ -41,6 +43,16 @@ export type Agent = {
   problem: string | null;
   release: Release | null;
   actions: { who: string; what: string; at: string }[];
+};
+
+export type CallerRequest = {
+  id: string;
+  agent_id: string;
+  answers: Record<string, string>;
+  phone: boolean;
+  created_at: string;
+  handled_by: string | null;
+  handled_at: string | null;
 };
 
 const SETTINGS: Record<string, string> = {

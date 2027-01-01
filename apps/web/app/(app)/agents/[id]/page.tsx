@@ -31,7 +31,14 @@ export default function AgentPage() {
       {(problem ?? error) && <p className="error" role="alert">{problem ?? error}</p>}
       {agent.problem && <p className="error">{agent.problem}</p>}
 
-      {agent.release && <ReleasePanel release={agent.release} numbers={agent.numbers} busy={busy} act={act} />}
+      {agent.release && <ReleasePanel release={agent.release} numbers={agent.numbers} free={agent.free_numbers} busy={busy} act={act} />}
+      {!open && agent.numbers.length === 0 && (
+        <section>
+          <h2>Ready for real callers?</h2>
+          <p>We check its test calls first. Nothing answers a phone number until an owner approves it.</p>
+          <button className="quiet" disabled={busy} onClick={() => act(`/api/agents/${id}/go-live`)}>Prepare to go live</button>
+        </section>
+      )}
       {!open && <Suggestions key={agent.suggestions.map((c) => c.id).join()} agent={agent} busy={busy} act={act} />}
 
       <h2>Scores by version</h2>

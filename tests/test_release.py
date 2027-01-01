@@ -144,6 +144,7 @@ def add_scored(version, metrics, count=5, phone=False, early=0):
                 "early_hangup": i < early,
                 "ended_at": time.time(),
                 "duration": 60,
+                "answers": {},
             }
             for i in range(count)
         ]
@@ -378,3 +379,115 @@ def test_other_websites_cannot_use_the_api(client):
     headers = {"sec-fetch-site": "cross-site"}
     assert client.post("/api/agents/a/calls", headers=headers).status_code == 403
     assert client.get("/api/agents/a", headers={"host": "evil.example"}).status_code == 400
+
+
+# A new agent, which no phone number uses
+
+
+@pytest.fixture
+def new_agent(fake):
+    fake.numbers[NUMBER]["inbound_agents"] = None
+    return fake
+
+
+def ready(client):
+    release = client.post("/api/agents/a/go-live").json()["id"]
+    add_scored(0, FAST)
+    answer = client.post(f"/api/releases/{release}/approve", json={"confirmed": True})
+    assert answer.status_code == 204
+    return release
+
+
+def pick_up(client, release):
+    return client.post(f"/api/releases/{release}/answer", json={"number": NUMBER})
+
+
+def test_a_new_agent_answers_a_free_number_only_after_approval(client, new_agent):
+    release = client.post("/api/agents/a/go-live").json()["id"]
+    assert pick_up(client, release).status_code == 409
+    early = client.post(f"/api/releases/{release}/approve", json={"confirmed": True})
+    assert early.json()["detail"] == "This agent needs 5 scored calls. It has 0."
+    add_scored(0, FAST)
+    client.post(f"/api/releases/{release}/approve", json={"confirmed": True})
+    assert client.get("/api/agents/a").json()["free_numbers"] == [NUMBER]
+    assert new_agent.split() == {}
+    assert pick_up(client, release).status_code == 204
+    assert new_agent.split() == {0: 1}
+    assert pick_up(client, release).status_code == 409
+    assert client.post(f"/api/releases/{release}/return").status_code == 204
+    assert new_agent.numbers[NUMBER]["inbound_agents"] is None
+    assert client.post("/api/agents/a/go-live").status_code == 201
+
+
+def test_a_new_agent_must_meet_every_goal(client, new_agent):
+    release = client.post("/api/agents/a/go-live").json()["id"]
+    add_scored(0, SLOW)
+    answer = client.post(f"/api/releases/{release}/approve", json={"confirmed": True})
+    assert "Usual reply misses the goal." in answer.json()["detail"]
+
+
+def test_a_number_another_agent_answers_is_not_taken(client, new_agent):
+    release = ready(client)
+    taken = [{"agent_id": "other", "agent_version": 1, "weight": 1}]
+    new_agent.numbers[NUMBER]["inbound_agents"] = taken
+    assert pick_up(client, release).status_code == 409
+    assert new_agent.numbers[NUMBER]["inbound_agents"] == taken
+
+
+def test_an_agent_with_a_number_cannot_skip_the_comparison(client, fake):
+    assert client.post("/api/agents/a/go-live").status_code == 409
+
+
+def test_stopping_a_first_release_keeps_the_agent(client, new_agent):
+    release = client.post("/api/agents/a/go-live").json()["id"]
+    assert client.post(f"/api/releases/{release}/close").status_code == 204
+    assert list(new_agent.agents) == [0]
+
+
+def test_a_failed_answer_can_be_tried_again(client, new_agent):
+    release = ready(client)
+    new_agent.fail_on = "update-phone-number"
+    assert pick_up(client, release).status_code == 502
+    new_agent.fail_on = None
+    assert pick_up(client, release).status_code == 204
+    assert new_agent.split() == {0: 1}
+
+
+def finished_call(call_id, **answers):
+    import time
+
+    return {
+        "call_id": call_id,
+        "agent_version": 0,
+        "call_type": "phone_call",
+        "disconnection_reason": "agent_hangup",
+        "duration_ms": 60000,
+        "end_timestamp": time.time() * 1000,
+        "from_number": "+15550111",
+        "call_analysis": {"call_summary": "A call.", "custom_analysis_data": answers},
+    }
+
+
+def test_requests_arrive_by_themselves_and_can_be_marked_done(client, new_agent):
+    import voice_worker
+
+    pick_up(client, ready(client))
+    new_agent.calls = [
+        finished_call("call_1", name="Sam Lee", what_the_job_is="Leak"),
+        finished_call("call_2", name=""),
+    ]
+    with connect() as connection:
+        voice_worker.watch_releases(connection)
+    found = client.get("/api/requests").json()
+    assert len(found) == 1 and found[0]["handled_by"] is None
+    assert found[0]["answers"] == {
+        "Name": "Sam Lee",
+        "What the job is": "Leak",
+        "Called from": "+15550111",
+        "Summary": "A call.",
+    }
+    path = f"/api/requests/{found[0]['id']}"
+    assert client.put(path, json={"done": True}).status_code == 204
+    assert client.get("/api/requests").json()[0]["handled_by"] == "Local user"
+    assert client.put(path, json={"done": False}).status_code == 204
+    assert client.get("/api/requests").json()[0]["handled_at"] is None

@@ -2,7 +2,8 @@
 
 - **Recordings:** upload calls, see the scores, and listen to each marked moment.
 - **Agents:** score an agent's Retell calls, pick suggested changes, approve a new version, and release it step by step.
-- **New agent:** fill in a form, check the script, and create an agent that takes requests for your team. Connect a phone number in Retell after you have tested it.
+- **New agent:** fill in a form, check the script, and create an agent that takes requests for your team. After five good test calls, an owner approves it and picks the free phone number it answers.
+- **Requests:** what callers asked for, and who on the team dealt with it.
 
 ## Run it on your computer
 

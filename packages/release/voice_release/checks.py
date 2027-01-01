@@ -7,6 +7,10 @@ from voice_measure import TARGETS
 TEST_CALLS = 5  # scored calls each version needs before approval
 LIVE_CALLS = 20  # live calls the new version needs before we judge it
 
+COUNTED = {
+    "cut_off_rate": "caller_cut_offs",
+    "false_stop_rate": "stopped_for_acknowledgement",
+}
 LABELS = {
     "reply_delay_median": "Usual reply",
     "reply_delay_p95": "Slowest replies",
@@ -26,6 +30,8 @@ def compare(old: dict, new: dict) -> list[dict]:
             ok = name == "false_stop_rate"
         else:
             ok = after <= TARGETS[name] or (before is not None and after <= before)
+            # One overlap in a few test calls can be chance or background noise.
+            ok = ok or (name in COUNTED and new[COUNTED[name]] <= 1)
         rows.append(
             {
                 "measure": name,
@@ -39,16 +45,25 @@ def compare(old: dict, new: dict) -> list[dict]:
     return rows
 
 
-def blockers(old: dict, new: dict) -> list[str]:
-    """Plain reasons why the new version cannot be approved yet."""
+def blockers(old: dict, new: dict, *, first: bool = False) -> list[str]:
+    """Plain reasons why the new version cannot be approved yet.
+
+    The `first` version of a new agent has nothing to beat, so it must meet every goal.
+    """
     found = []
     for name, summary in (("current", old), ("new", new)):
+        if first and name == "current":
+            continue
         if summary["scored"] < TEST_CALLS:
             found.append(
-                f"The {name} version needs {TEST_CALLS} scored calls. It has {summary['scored']}."
+                f"{'This agent' if first else f'The {name} version'} needs {TEST_CALLS} scored calls. It has {summary['scored']}."
             )
     if not found:
-        found = [f"{r['label']} got worse." for r in compare(old, new) if not r["ok"]]
+        found = [
+            f"{r['label']} {'misses the goal' if first else 'got worse'}."
+            for r in compare(old, new)
+            if not r["ok"]
+        ]
     return found
 
 

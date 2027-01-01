@@ -151,6 +151,7 @@ class Retell:
                 and c["duration_ms"] < EARLY_HANGUP * 1000,
                 "ended_at": c["end_timestamp"] / 1000,
                 "duration": c["duration_ms"] / 1000,
+                "answers": answers(c),
             }
             for c in found
             if c.get("disconnection_reason") not in NOT_A_CONVERSATION

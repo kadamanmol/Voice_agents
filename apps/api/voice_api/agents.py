@@ -57,12 +57,14 @@ def read_agent(db: Db, retell: Platform, business: Business, agent_id: AgentId) 
     if current:
         current = {k: v for k, v in current.items() if k not in ("business_id", "fingerprint")}
         current |= release.situation(db, current | {"business_id": business})
+    waiting_for_number = current and current["status"] in ("approved", "live")
     return {
         "id": agent_id,
         "name": agent.get("agent_name") or "Unnamed agent",
         "version": version,
         "script_editable": llm is not None,
         "numbers": [n["phone_number"] for n in numbers],
+        "free_numbers": release.free_numbers(retell) if waiting_for_number else [],
         "waiting": sum(c["status"] in ("waiting", "working") for c in calls),
         "versions": [{"version": v} | s for v, s in by_version(calls).items()],
         "calls": [{k: v for k, v in c.items() if k != "metrics"} for c in calls[:50]],
@@ -103,6 +105,12 @@ def create_version(
     return {"id": release.create(db, retell, member.business, agent_id, picked, member.who)}
 
 
+@router.post("/agents/{agent_id}/go-live", status_code=201)
+def go_live(db: Db, retell: Platform, member: AnyMember, agent_id: AgentId) -> dict:
+    """Start the approval of a new agent. It answers no calls until an owner says so."""
+    return {"id": release.start(db, retell, member.business, agent_id, member.who)}
+
+
 class Approval(BaseModel):
     confirmed: bool
 
@@ -122,6 +130,15 @@ def set_share(db: Db, retell: Platform, owner: Owner, release_id: UUID, body: Sh
     release.set_share(db, retell, owner.business, release_id, body.number, body.percent, owner.who)
 
 
+class Answer(BaseModel):
+    number: str
+
+
+@router.post("/releases/{release_id}/answer", status_code=204)
+def answer(db: Db, retell: Platform, owner: Owner, release_id: UUID, body: Answer) -> None:
+    release.answer(db, retell, owner.business, release_id, body.number, owner.who)
+
+
 @router.post("/releases/{release_id}/return", status_code=204)
 def return_calls(db: Db, retell: Platform, member: AnyMember, release_id: UUID) -> None:
     """Going back is always safe, so every member can do it."""
@@ -131,3 +148,19 @@ def return_calls(db: Db, retell: Platform, member: AnyMember, release_id: UUID) 
 @router.post("/releases/{release_id}/close", status_code=204)
 def close(db: Db, retell: Platform, member: AnyMember, release_id: UUID) -> None:
     release.drop(db, retell, member.business, release_id, member.who)
+
+
+@router.get("/requests")
+def list_requests(db: Db, business: Business) -> list[dict]:
+    return store.requests(db, business)
+
+
+class Handled(BaseModel):
+    done: bool
+
+
+@router.put("/requests/{call_id}", status_code=204)
+def handle_request(db: Db, member: AnyMember, call_id: UUID, body: Handled) -> None:
+    who = member.who if body.done else None
+    if not store.handle_request(db, member.business, call_id, who):
+        raise HTTPException(404, "This request does not exist.")

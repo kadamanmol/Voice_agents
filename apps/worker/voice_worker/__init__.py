@@ -39,12 +39,11 @@ def analyse_platform_call(job: dict, account: retell.Retell) -> dict:
         if not call.by("agent"):
             raise Unusable("The agent did not speak in this call.")
         store.wav_path(job["id"]).write_bytes(recording.read_bytes())
-    report = asdict(score(call)) | {"turns": [asdict(t) for t in call.turns]}
-    return report | {"answers": retell.answers(details)}
+    return asdict(score(call)) | {"turns": [asdict(t) for t in call.turns]}
 
 
 def watch_releases(db) -> None:
-    for release in agents.live_releases(db):
+    for release in agents.watched_releases(db):
         try:
             voice_release.watch(db, accounts.connection(db, release["business_id"]), release)
         except (retell.RetellError, voice_release.ReleaseError) as reason:

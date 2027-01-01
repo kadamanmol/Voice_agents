@@ -175,7 +175,7 @@ def test_one_business_cannot_reach_anothers_data(site):
         release = agents.add_release(db, business, "agent", 0, 1, [], "x")
         before = agents.get_release(db, business, release)
     bo.put("/api/account/retell", json={"key": "key-b"})
-    bodies = {"confirmed": True, "number": "+1", "percent": 10}
+    bodies = {"confirmed": True, "number": "+1", "percent": 10, "done": True}
     checked = 0
     for method, path in paths():
         if "{call_id}" not in path and "{release_id}" not in path:
