@@ -363,6 +363,7 @@ def test_deleted_calls_do_not_come_back(client, fake):
             "disconnection_reason": "user_hangup",
             "duration_ms": 4000,
             "end_timestamp": __import__("time").time() * 1000,
+            "call_analysis": {"call_summary": "Hung up."},
         }
     ]
     assert client.post("/api/agents/a/calls").json() == {"added": 1}

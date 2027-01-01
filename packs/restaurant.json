@@ -1,0 +1,7 @@
+{
+  "name": "Restaurant",
+  "request": "table request",
+  "ask": ["Number of guests", "Day and time", "Name", "Phone number"],
+  "rules": ["Never promise that a dish is free of an allergen. Say the team will call back about it."],
+  "words": ["table", "reservation", "guests"]
+}

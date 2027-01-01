@@ -1,0 +1,7 @@
+{
+  "name": "Any business",
+  "request": "message for the team",
+  "ask": ["What they need", "Name", "Phone number"],
+  "rules": [],
+  "words": []
+}

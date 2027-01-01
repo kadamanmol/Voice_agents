@@ -23,6 +23,7 @@ function List() {
     <>
       <h1>Your Retell agents</h1>
       <p className="lead">Pick an agent to score its calls and improve it. Nothing goes live without approval.</p>
+      <p><Link className="button" href="/agents/new">Set up a new agent</Link></p>
       {error && <p className="error" role="alert">{error}</p>}
       {!agents && !error && <p className="note">Loading…</p>}
       {agents?.length === 0 && <p className="note">This Retell account has no voice agents.</p>}

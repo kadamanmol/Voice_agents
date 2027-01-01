@@ -18,7 +18,7 @@ from voice_release import ReleaseError
 from voice_store import accounts
 from voice_store.agents import log
 
-from voice_api import account, agents, login
+from voice_api import account, agents, login, setup
 from voice_api.access import AnyMember, Business, Db, public_url, secure
 
 MAX_BYTES = 100 * 1024 * 1024
@@ -35,7 +35,7 @@ async def lifespan(_: FastAPI):
 
 
 app = FastAPI(title="Voice agents", lifespan=lifespan)
-for part in (login, account, agents):
+for part in (login, account, agents, setup):
     app.include_router(part.router)
 
 # Holds only the short-lived state of a sign-in that has started. Signed, not readable as a login.

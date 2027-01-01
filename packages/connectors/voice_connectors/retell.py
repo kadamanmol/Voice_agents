@@ -77,6 +77,16 @@ class Retell:
             f"/get-retell-llm/{engine['llm_id']}?version={engine['version']}"
         )
 
+    def create_agent(self, agent: dict, llm: dict) -> str:
+        """Create an agent and its script. No phone number points to it."""
+        llm_id = self.request("/create-retell-llm", llm)["llm_id"]
+        engine = {"type": "retell-llm", "llm_id": llm_id}
+        try:
+            return self.request("/create-agent", agent | {"response_engine": engine})["agent_id"]
+        except RetellError:
+            self.request(f"/delete-retell-llm/{llm_id}", method="DELETE")
+            raise
+
     def create_version(self, agent_id: str, base: int, agent: dict, llm: dict) -> int:
         """Copy a version and change the copy. No call uses it unless something points to it."""
         version = self.request(f"/create-agent-version/{agent_id}", {"base_version": base})[
@@ -144,6 +154,8 @@ class Retell:
             }
             for c in found
             if c.get("disconnection_reason") not in NOT_A_CONVERSATION
+            # Retell adds what the caller asked for a little after the call ends.
+            and (c.get("call_analysis") or c["end_timestamp"] / 1000 < time.time() - 600)
         ]
 
     def list_calls(self) -> Iterator[dict]:
@@ -163,6 +175,21 @@ class Retell:
         if url := details.get("recording_multi_channel_url"):
             with urllib.request.urlopen(url, timeout=60) as response:
                 (folder / f"{call_id}.wav").write_bytes(response.read())
+
+
+def answers(details: dict) -> dict[str, str]:
+    """What the caller asked for, as Retell understood it."""
+    analysis = details.get("call_analysis") or {}
+    found = {
+        name.replace("_", " ").capitalize(): str(value)
+        for name, value in (analysis.get("custom_analysis_data") or {}).items()
+        if value not in (None, "")
+    }
+    if found and details.get("from_number"):
+        found["Called from"] = details["from_number"]
+    if summary := analysis.get("call_summary"):
+        found["Summary"] = summary
+    return found
 
 
 def words(details: dict, role: str) -> list[dict]:

@@ -1,6 +1,6 @@
 # Detailed architecture
 
-**Status:** approved on 1 January 2027. Stages 1, 2 and 3 are built in a first version. Their checks are still open.
+**Status:** approved on 1 January 2027. Stages 1, 2, 3 and 5 are built in a first version. Their checks are still open.
 
 The platform improves existing voice agents first and sets up new ones second. Both use the same core.
 
@@ -24,6 +24,7 @@ The platform improves existing voice agents first and sets up new ones second. B
 | `packages/measure` | Turns a call into scores and marked moments | Change an agent |
 | `packages/improve` | Turns scores into suggested changes | Publish a change |
 | `packages/practice` | Makes practice calls and runs the blind listening test | Call real customers |
+| `packages/setup` | Writes the script and settings of a new agent from a form and a pack | Publish an agent |
 | `packages/release` | Handles approval, gradual release and return to the old version | Skip approval |
 | `packs` | Holds script, vocabulary and rules for an industry | Contain code |
 

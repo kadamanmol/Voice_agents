@@ -16,7 +16,7 @@ demo = ["kokoro-onnx>=0.4.9", "soundfile>=0.13"]
 dev = ["httpx2", "pytest>=8", "ruff>=0.8"]
 
 [tool.setuptools]
-packages = ["voice_core", "voice_connectors", "voice_measure", "voice_practice", "voice_improve", "voice_release", "voice_store", "voice_api", "voice_worker"]
+packages = ["voice_core", "voice_connectors", "voice_measure", "voice_practice", "voice_improve", "voice_release", "voice_setup", "voice_packs", "voice_store", "voice_api", "voice_worker"]
 
 [tool.setuptools.package-dir]
 voice_core = "packages/core/voice_core"
@@ -25,12 +25,15 @@ voice_measure = "packages/measure/voice_measure"
 voice_practice = "packages/practice/voice_practice"
 voice_improve = "packages/improve/voice_improve"
 voice_release = "packages/release/voice_release"
+voice_setup = "packages/setup/voice_setup"
+voice_packs = "packs"
 voice_store = "packages/store/voice_store"
 voice_api = "apps/api/voice_api"
 voice_worker = "apps/worker/voice_worker"
 
 [tool.setuptools.package-data]
 voice_store = ["schema.sql"]
+voice_packs = ["*.json"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

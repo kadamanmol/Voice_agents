@@ -26,8 +26,17 @@ export function Report({ call, report }: Props) {
     { label: "Longest sentence", value: metrics.longest_sentence_words == null ? "–" : `${metrics.longest_sentence_words} words`, goal: `${LIMITS.sentenceWords} words or fewer`, bad: over(metrics.longest_sentence_words, LIMITS.sentenceWords) },
   ];
 
+  const answers = Object.entries(report.answers ?? {});
+
   return (
     <>
+      {answers.length > 0 && (
+        <section className="card">
+          <h2 className="first">What the caller wanted</h2>
+          <dl className="answers">{answers.map(([name, value]) => <div key={name}><dt>{name}</dt><dd>{value}</dd></div>)}</dl>
+          <p className="note">Worked out by Retell, so check it against the recording.</p>
+        </section>
+      )}
       <p className="lead">
         {findings.length === 0
           ? "We found no robotic moments in the timing or wording. This does not judge the voice itself."

@@ -1,0 +1,11 @@
+{
+  "name": "Clinic or dentist",
+  "request": "appointment request",
+  "ask": ["Reason for the visit, in a few words", "Day and time they prefer", "Name", "Phone number"],
+  "rules": [
+    "Never give medical advice, and never guess what a symptom means.",
+    "If it sounds like an emergency, tell the caller to phone the local emergency number now.",
+    "Do not ask for health details beyond the reason for the visit."
+  ],
+  "words": ["appointment", "check-up", "cleaning"]
+}

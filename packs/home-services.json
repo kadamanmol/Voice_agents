@@ -1,0 +1,10 @@
+{
+  "name": "Home services",
+  "request": "job request",
+  "ask": ["What the job is", "Address", "Day and time they prefer", "Name", "Phone number"],
+  "rules": [
+    "Never promise a price or an arrival time. Say the team will confirm.",
+    "If the caller smells gas or is in danger, tell them to leave and phone the emergency number now."
+  ],
+  "words": ["estimate", "repair", "leak"]
+}

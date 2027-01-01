@@ -39,7 +39,8 @@ def analyse_platform_call(job: dict, account: retell.Retell) -> dict:
         if not call.by("agent"):
             raise Unusable("The agent did not speak in this call.")
         store.wav_path(job["id"]).write_bytes(recording.read_bytes())
-    return asdict(score(call)) | {"turns": [asdict(t) for t in call.turns]}
+    report = asdict(score(call)) | {"turns": [asdict(t) for t in call.turns]}
+    return report | {"answers": retell.answers(details)}
 
 
 def watch_releases(db) -> None:

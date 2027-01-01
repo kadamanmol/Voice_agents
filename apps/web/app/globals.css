@@ -70,6 +70,13 @@ th { font-size: 14px; color: var(--soft); font-weight: 500; overflow-wrap: norma
 .list { list-style: none; margin: 0; padding: 0; }
 .list li { border-bottom: 1px solid var(--line); }
 .list a { display: block; padding: 14px 4px; }
+h2.first { margin-top: 0; }
+.card + .lead { margin-top: 24px; }
+.answers { margin: 0 0 12px; display: grid; gap: 8px; }
+.answers > div { display: grid; grid-template-columns: 160px 1fr; gap: 12px; }
+.answers dt { color: var(--soft); }
+.answers dd { margin: 0; overflow-wrap: anywhere; }
+.script { white-space: pre-wrap; font: inherit; margin: 12px 0 0; overflow-wrap: anywhere; }
 .person { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 0; overflow-wrap: anywhere; }
 .card p { margin: 0; }
 .list + form { margin-top: 16px; }
@@ -87,4 +94,5 @@ textarea { font: inherit; width: 100%; padding: 10px; border: 1px solid var(--li
 @media (max-width: 600px) {
   .upload { grid-template-columns: 1fr; }
   h1 { font-size: 24px; }
+  .answers > div { grid-template-columns: 1fr; gap: 0; }
 }
