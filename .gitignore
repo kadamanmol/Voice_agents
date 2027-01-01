@@ -1,0 +1,16 @@
+.env
+.env.*
+!.env.example
+__pycache__/
+.venv/
+.pytest_cache/
+node_modules/
+.next/
+dist/
+.DS_Store
+# Call audio must never be committed
+recordings/
+*.wav
+*.mp3
+*.m4a
+*.ogg
