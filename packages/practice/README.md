@@ -1,5 +1,3 @@
 # Practice
 
-The practice caller and the blind listening test.
-
-**Starts in stage 1.** See [the architecture](../../docs/architecture.md).
+`render.py` turns a written two-person call into a phone-quality recording with exact pauses. The live practice caller comes later in stage 1.

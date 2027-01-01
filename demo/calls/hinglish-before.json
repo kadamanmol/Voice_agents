@@ -1,0 +1,90 @@
+{
+  "id": "hinglish-before",
+  "language": "hi",
+  "version": "before",
+  "voices": {
+    "agent": "hf_alpha",
+    "caller": "hm_omega"
+  },
+  "lines": [
+    {
+      "speaker": "caller",
+      "text": "Hello?",
+      "gap": 0.3,
+      "say": "हेलो?"
+    },
+    {
+      "speaker": "agent",
+      "text": "Smile Dental mein aapka swagat hai. Main ek automated sahayak hoon, aur main aapki appointment nirdharit karne, badalne athva radd karne mein sahayata kar sakti hoon. Kripya bataiye, main aapki kya sahayata kar sakti hoon?",
+      "gap": 2.4,
+      "say": "स्माइल डेंटल में आपका स्वागत है। मैं एक ऑटोमेटेड सहायक हूँ, और मैं आपकी अपॉइंटमेंट निर्धारित करने, बदलने अथवा रद्द करने में सहायता कर सकती हूँ। कृपया बताइए, मैं आपकी क्या सहायता कर सकती हूँ?"
+    },
+    {
+      "speaker": "caller",
+      "text": "Haan, mujhe cleaning ke liye appointment chahiye.",
+      "gap": 0.5,
+      "say": "हाँ, मुझे क्लीनिंग के लिए अपॉइंटमेंट चाहिए।"
+    },
+    {
+      "speaker": "agent",
+      "text": "Kripya apna poora naam tatha ichchhit dinank evam samay batane ka kasht karein.",
+      "gap": 2.7,
+      "say": "कृपया अपना पूरा नाम तथा इच्छित दिनांक एवं समय बताने का कष्ट करें।"
+    },
+    {
+      "speaker": "caller",
+      "text": "Rahul Mehta. Aur... Thursday ko ho sakta hai kya, shaam ko?",
+      "gap": 0.5,
+      "say": "राहुल मेहता। और, थर्सडे को हो सकता है क्या, शाम को?"
+    },
+    {
+      "speaker": "agent",
+      "text": "Jaankari ke liye dhanyavaad.",
+      "gap": -1.4,
+      "say": "जानकारी के लिए धन्यवाद।"
+    },
+    {
+      "speaker": "caller",
+      "text": "Thursday, shaam ko.",
+      "gap": 0.6,
+      "say": "थर्सडे, शाम को।"
+    },
+    {
+      "speaker": "agent",
+      "text": "Dinank 04/03 ko uplabdh samay hain 17:30, 18:15 tatha —",
+      "gap": 2.8,
+      "say": "दिनांक शून्य चार, शून्य तीन को उपलब्ध समय हैं, सत्रह तीस, अठारह पंद्रह, तथा उन्नीस शून्य शून्य।",
+      "stop_after": 6.0
+    },
+    {
+      "speaker": "caller",
+      "text": "Haan.",
+      "gap": -0.5,
+      "say": "हाँ।"
+    },
+    {
+      "speaker": "agent",
+      "text": "Kshama karein, main aapka uttar samajh nahin saki. Kripya uplabdh samay mein se ek chunein.",
+      "gap": 2.5,
+      "say": "क्षमा करें, मैं आपका उत्तर समझ नहीं सकी। कृपया उपलब्ध समय में से एक चुनें।"
+    },
+    {
+      "speaker": "caller",
+      "text": "Saade paanch wala.",
+      "gap": 0.5,
+      "say": "साढ़े पाँच वाला।"
+    },
+    {
+      "speaker": "agent",
+      "text": "Aapki appointment dinank 04/03 ko 17:30 baje nirdharit kar di gayi hai. Dhanyavaad.",
+      "gap": 2.9,
+      "say": "आपकी अपॉइंटमेंट दिनांक शून्य चार, शून्य तीन को सत्रह तीस बजे निर्धारित कर दी गई है। धन्यवाद।"
+    },
+    {
+      "speaker": "caller",
+      "text": "Theek hai, bye.",
+      "gap": 0.5,
+      "say": "ठीक है, बाय।"
+    }
+  ]
+}

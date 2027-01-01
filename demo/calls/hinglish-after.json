@@ -1,0 +1,89 @@
+{
+  "id": "hinglish-after",
+  "language": "hi",
+  "version": "after",
+  "voices": {
+    "agent": "hf_alpha",
+    "caller": "hm_omega"
+  },
+  "lines": [
+    {
+      "speaker": "caller",
+      "text": "Hello?",
+      "gap": 0.3,
+      "say": "हेलो?"
+    },
+    {
+      "speaker": "agent",
+      "text": "Hi, main Maya bol rahi hoon, Smile Dental ki automated assistant. Bataiye, kya help chahiye?",
+      "gap": 0.7,
+      "say": "हाय, मैं माया बोल रही हूँ, स्माइल डेंटल की ऑटोमेटेड असिस्टेंट। बताइए, क्या हेल्प चाहिए?"
+    },
+    {
+      "speaker": "caller",
+      "text": "Haan, mujhe cleaning ke liye appointment chahiye.",
+      "gap": 0.5,
+      "say": "हाँ, मुझे क्लीनिंग के लिए अपॉइंटमेंट चाहिए।"
+    },
+    {
+      "speaker": "agent",
+      "text": "Haan ji, cleaning. Aapka naam?",
+      "gap": 0.8,
+      "say": "हाँ जी, क्लीनिंग। आपका नाम?"
+    },
+    {
+      "speaker": "caller",
+      "text": "Rahul Mehta. Aur... Thursday ko ho sakta hai kya, shaam ko?",
+      "gap": 0.5,
+      "say": "राहुल मेहता। और, थर्सडे को हो सकता है क्या, शाम को?"
+    },
+    {
+      "speaker": "agent",
+      "text": "Ek second Rahul ji, Thursday check karti hoon.",
+      "gap": 0.9,
+      "say": "एक सेकंड राहुल जी, थर्सडे चेक करती हूँ।"
+    },
+    {
+      "speaker": "agent",
+      "text": "Thursday shaam ko saade paanch ya sava chhe baje ho sakta hai. Kaunsa theek rahega?",
+      "gap": 1.0,
+      "say": "थर्सडे शाम को साढ़े पाँच, या सवा छह बजे हो सकता है। कौनसा ठीक रहेगा?"
+    },
+    {
+      "speaker": "caller",
+      "text": "Haan.",
+      "gap": -2.6,
+      "say": "हाँ।"
+    },
+    {
+      "speaker": "caller",
+      "text": "Saade paanch wala.",
+      "gap": 0.6,
+      "say": "साढ़े पाँच वाला।"
+    },
+    {
+      "speaker": "agent",
+      "text": "Okay. Toh Thursday, chaar March, shaam saade paanch baje. Sahi hai?",
+      "gap": 0.8,
+      "say": "ओके। तो थर्सडे, चार मार्च, शाम साढ़े पाँच बजे। सही है?"
+    },
+    {
+      "speaker": "caller",
+      "text": "Haan, sahi hai.",
+      "gap": 0.5,
+      "say": "हाँ, सही है।"
+    },
+    {
+      "speaker": "agent",
+      "text": "Ho gaya, booking pakki. Thursday ko milte hain!",
+      "gap": 0.7,
+      "say": "हो गया, बुकिंग पक्की। थर्सडे को मिलते हैं!"
+    },
+    {
+      "speaker": "caller",
+      "text": "Theek hai, bye.",
+      "gap": 0.5,
+      "say": "ठीक है, बाय।"
+    }
+  ]
+}

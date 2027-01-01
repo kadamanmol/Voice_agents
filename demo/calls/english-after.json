@@ -1,0 +1,76 @@
+{
+  "id": "english-after",
+  "language": "en-us",
+  "version": "after",
+  "voices": {
+    "agent": "af_heart",
+    "caller": "am_michael"
+  },
+  "lines": [
+    {
+      "speaker": "caller",
+      "text": "Hello?",
+      "gap": 0.3
+    },
+    {
+      "speaker": "agent",
+      "text": "Hi, this is Maya, the automated assistant at Lakeside Dental. What can I do for you?",
+      "gap": 0.7
+    },
+    {
+      "speaker": "caller",
+      "text": "Hi, yeah, I need to book a cleaning.",
+      "gap": 0.5
+    },
+    {
+      "speaker": "agent",
+      "text": "Sure, a cleaning. What's your name?",
+      "gap": 0.8
+    },
+    {
+      "speaker": "caller",
+      "text": "It's Daniel Reed. Um, and maybe... sometime on Thursday, if you can?",
+      "gap": 0.5
+    },
+    {
+      "speaker": "agent",
+      "text": "Thanks, Daniel. One second, let me check Thursday.",
+      "gap": 0.9
+    },
+    {
+      "speaker": "agent",
+      "text": "Okay, I've got ten thirty in the morning, or a quarter past two. Which one's better?",
+      "gap": 1.0
+    },
+    {
+      "speaker": "caller",
+      "text": "Okay.",
+      "gap": -2.6
+    },
+    {
+      "speaker": "caller",
+      "text": "The quarter past two one.",
+      "gap": 0.6
+    },
+    {
+      "speaker": "agent",
+      "text": "Got it. So that's a cleaning, this Thursday, the fourth of March, at a quarter past two. Is that right?",
+      "gap": 0.8
+    },
+    {
+      "speaker": "caller",
+      "text": "Yep, that's right.",
+      "gap": 0.5
+    },
+    {
+      "speaker": "agent",
+      "text": "You're booked. See you Thursday, Daniel.",
+      "gap": 0.7
+    },
+    {
+      "speaker": "caller",
+      "text": "Great, thanks. Bye.",
+      "gap": 0.5
+    }
+  ]
+}

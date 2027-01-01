@@ -1,0 +1,79 @@
+{
+  "id": "english-before",
+  "language": "en-us",
+  "version": "before",
+  "voices": {
+    "agent": "af_heart",
+    "caller": "am_michael"
+  },
+  "lines": [
+    {
+      "speaker": "caller",
+      "text": "Hello?",
+      "gap": 0.3
+    },
+    {
+      "speaker": "agent",
+      "text": "Thank you for calling Lakeside Dental. Your call is important to us. I am the automated assistant, and I can help you to schedule, reschedule or cancel an appointment with one of our dental professionals. How may I assist you today?",
+      "gap": 2.4
+    },
+    {
+      "speaker": "caller",
+      "text": "Hi, yeah, I need to book a cleaning.",
+      "gap": 0.5
+    },
+    {
+      "speaker": "agent",
+      "text": "Certainly. I can assist you with scheduling a cleaning appointment. Could you please provide your full name, and what is your preferred date and time?",
+      "gap": 2.7
+    },
+    {
+      "speaker": "caller",
+      "text": "It's Daniel Reed. Um, and maybe... sometime on Thursday, if you can?",
+      "gap": 0.5
+    },
+    {
+      "speaker": "agent",
+      "text": "Thank you for providing that information.",
+      "gap": -1.5
+    },
+    {
+      "speaker": "caller",
+      "text": "Sorry. Thursday, please.",
+      "gap": 0.6
+    },
+    {
+      "speaker": "agent",
+      "text": "Certainly. The available appointments on 03/04 are 10:30 AM, 2:15 PM and —",
+      "gap": 2.8,
+      "say": "Certainly. The available appointments on zero three, zero four, are ten thirty A M, two fifteen P M, and four forty five P M.",
+      "stop_after": 5.5
+    },
+    {
+      "speaker": "caller",
+      "text": "Okay.",
+      "gap": -0.5
+    },
+    {
+      "speaker": "agent",
+      "text": "I am sorry, I did not understand your response. Please select one of the available appointment times.",
+      "gap": 2.5
+    },
+    {
+      "speaker": "caller",
+      "text": "The two fifteen one.",
+      "gap": 0.5
+    },
+    {
+      "speaker": "agent",
+      "text": "Great question. Your appointment has been successfully scheduled for 03/04 at 2:15 PM. Is there anything else I can assist you with today?",
+      "gap": 2.9,
+      "say": "Great question. Your appointment has been successfully scheduled for zero three, zero four, at two fifteen P M. Is there anything else I can assist you with today?"
+    },
+    {
+      "speaker": "caller",
+      "text": "No. Bye.",
+      "gap": 0.5
+    }
+  ]
+}

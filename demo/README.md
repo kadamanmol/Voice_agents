@@ -1,5 +1,32 @@
 # Demo
 
-A deliberately robotic agent and its improved version, for the blind test.
+A dental booking call in two versions, one deliberately robotic and one improved, in English and Hinglish.
 
-**Starts in stage 1.** See [the architecture](../docs/architecture.md).
+| Path | What it is |
+| --- | --- |
+| `calls/` | Written scripts for four acted calls, including every pause |
+| `make_calls.py` | Records the scripts and scores the recordings |
+| `agents/` | Prompts and settings for four live agents on Retell |
+| `create_retell_agents.py` | Creates those agents. **Not yet run against a live account** |
+
+The acted calls show what the differences sound like, and check that the scoring finds problems we put there on purpose. They do not show how a live agent performs. That needs the Retell agents.
+
+## Record the calls
+
+```sh
+uv venv && uv pip install -e '.[demo,dev]'
+curl -LO https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/kokoro-v1.0.onnx
+curl -LO https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/voices-v1.0.bin
+.venv/bin/python demo/make_calls.py --model kokoro-v1.0.onnx --voices voices-v1.0.bin
+```
+
+Both versions use the same voices, so the voice is not what makes the difference. The free Hindi voice is unclear on some words. Choose a better one before judging Hinglish.
+
+| Measured from the recordings | English before | English after | Hinglish before | Hinglish after |
+| --- | --- | --- | --- | --- |
+| Middle reply delay | 2.73 s | 0.80 s | 2.78 s | 0.82 s |
+| Talked over the caller | 1 | 0 | 1 | 0 |
+| Stopped for "okay" or "haan" | 1 | 0 | 1 | 0 |
+| Stock phrases | 6 | 0 | 5 | 0 |
+
+We wrote these differences into the scripts, so they are not evidence that the fix works.

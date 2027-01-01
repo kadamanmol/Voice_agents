@@ -2,7 +2,7 @@
 
 We make the voice agents that businesses use on the phone easier and more natural to talk to, in any industry. Later, we will also set up agents for businesses that have none.
 
-**Status:** planning. Nothing in this repository runs yet.
+**Status:** stage 1. The acted demo calls and first scoring work. No live agent has been tested yet. See [the demo](demo/README.md).
 
 **Contents:** [Problem](#1-the-problem) · [Real-world impact](#2-real-world-impact) · [Solution](#3-the-solution) · [How it works](#4-how-it-works) · [Architecture](#5-architecture) · [Repository layout](#6-repository-layout) · [Build order](#7-build-order)
 

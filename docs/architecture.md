@@ -1,6 +1,6 @@
 # Detailed architecture
 
-**Status:** approved on 1 January 2027. Nothing here has been built or tested yet.
+**Status:** approved on 1 January 2027. Stage 1 is in progress.
 
 The platform improves existing voice agents first and sets up new ones second. Both use the same core.
 
